@@ -7,6 +7,7 @@
   let reconnect = null;
   let shown = 0;
   let attentionTimer = null;
+  let downloadCard = null;
   const clientId = crypto.randomUUID();
   let windowFocused = document.hasFocus();
   function sendAttention(release = false) {
@@ -55,6 +56,51 @@
     if (source) source.close();
     source = null;
   }
+  function downloadFile(data) {
+    if (data.app !== "Agent Harbor Download" || typeof data.body !== "string") return null;
+    try {
+      const parts = data.body.split("/").map(part => decodeURIComponent(part));
+      if (parts.some(part => !part || part === "." || part === ".." || /[\/\\\x00-\x1f\x7f]/.test(part))) return null;
+      return {
+        name: parts.at(-1),
+        url: new URL("../files/" + parts.map(encodeURIComponent).join("/"), base),
+      };
+    } catch {
+      return null;
+    }
+  }
+  function showDownload(file) {
+    if (downloadCard) downloadCard.remove();
+    const card = document.createElement("div");
+    card.className = "allow-native-input";
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-label", "待下载文件");
+    card.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 48px);padding:9px 12px;border:1px solid #8b91a0;border-radius:8px;background:#20242c;color:#fff;font:14px sans-serif;box-shadow:0 4px 18px #0005";
+    const name = document.createElement("span");
+    name.textContent = file.name;
+    name.style.cssText = "overflow:hidden;white-space:nowrap;text-overflow:ellipsis";
+    const link = document.createElement("a");
+    link.href = file.url.href;
+    link.textContent = "下载到 Mac";
+    link.style.cssText = "color:#9fe7d2;white-space:nowrap;text-decoration:underline";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "关闭下载提示");
+    close.style.cssText = "border:0;background:none;color:inherit;cursor:pointer;font-size:18px";
+    function dismiss() {
+      card.remove();
+      if (downloadCard === card) downloadCard = null;
+    }
+    for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup"]) {
+      card.addEventListener(type, event => event.stopPropagation());
+    }
+    link.addEventListener("click", () => setTimeout(dismiss, 0));
+    close.addEventListener("click", dismiss);
+    card.append(name, link, close);
+    document.body.appendChild(card);
+    downloadCard = card;
+  }
   function start() {
     stop(false);
     if (!supported || Notification.permission !== "granted" || !enabled()) return;
@@ -80,8 +126,12 @@
       const now = Date.now();
       if (now - shown < 500) return;
       shown = now;
-      const notice = new Notification(`${data.app}: ${data.summary}`, {
-        body: data.body, tag: `sandbox:${data.app}:${data.summary}`,
+      const file = downloadFile(data);
+      if (data.app === "Agent Harbor Download" && !file) return;
+      if (file) showDownload(file);
+      const notice = new Notification(file ? "文件可下载" : `${data.app}: ${data.summary}`, {
+        body: file ? file.name : data.body,
+        tag: file ? `sandbox:download:${data.body}` : `sandbox:${data.app}:${data.summary}`,
       });
       receivedCount += 1;
       button.dataset.received = String(receivedCount);

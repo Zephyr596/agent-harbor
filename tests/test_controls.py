@@ -28,6 +28,17 @@ INSTALL = load('controls_install_tests', 'tools/install-controls.py')
 
 
 class PackagePreflight(unittest.TestCase):
+    def test_package_commands_use_guest_admin_path(self):
+        desktop_path = '/config/.local/bin:/usr/local/bin:/usr/bin:/bin'
+        with patch.dict(os.environ, {'PATH': desktop_path}), patch.object(UPDATE.subprocess, 'run') as run:
+            UPDATE.run('/usr/bin/dpkg', '--audit')
+            run.assert_called_once_with([
+                UPDATE.PROOT, '-0', '-R', str(UPDATE.ROOT), '/usr/bin/env',
+                'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+                '/usr/bin/dpkg', '--audit',
+            ], check=True)
+            self.assertEqual(os.environ['PATH'], desktop_path)
+
     def simulate_update(self, home, fail_install=False):
         root = home / 'proot-apps/ghcr.io_linuxserver_proot-apps_claude'
         root.mkdir(parents=True)
@@ -120,6 +131,26 @@ class PackagePreflight(unittest.TestCase):
                     UPDATE.download({'filename': 'pool/test.deb', 'size': 9, 'sha256': '0' * 64}, target)
             self.assertFalse(target.exists())
 
+    def test_preloaded_package_is_verified_before_use(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as temp, patch.object(UPDATE, 'HOME', Path(temp)):
+            cache = Path(temp) / '.cache/sandbox-claude-update'
+            cache.mkdir(parents=True)
+            data = b'validated package'
+            digest = hashlib.sha256(data).hexdigest()
+            cached = cache / (digest + '.deb')
+            target = Path(temp) / 'package.deb'
+            spec = {'filename': 'pool/test.deb', 'size': len(data), 'sha256': digest}
+            with patch.object(UPDATE.urllib.request, 'urlopen') as urlopen:
+                cached.write_bytes(data)
+                UPDATE.download(spec, target)
+                self.assertEqual(target.read_bytes(), data)
+                cached.write_bytes(b'x' * len(data))
+                with self.assertRaises(ValueError):
+                    UPDATE.download(spec, target)
+                self.assertFalse(target.exists())
+                urlopen.assert_not_called()
+
 
 class OperationState(unittest.TestCase):
     def test_unknown_command_cannot_spawn(self):
@@ -148,6 +179,23 @@ class OperationState(unittest.TestCase):
             with self.assertRaises(ValueError):
                 CONTROLS.perform('open-claude')
             ipc.assert_not_called()
+
+    def test_cli_updater_uses_only_native_launcher(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(CONTROLS, 'HOME', Path(temp)):
+            launcher = Path(temp) / '.local/bin/claude'
+            launcher.parent.mkdir(parents=True)
+            version = Path(temp) / '.local/share/claude/versions/2.1.311'
+            version.parent.mkdir(parents=True)
+            version.touch(mode=0o700)
+            with patch.object(CONTROLS.subprocess, 'run') as run:
+                with self.assertRaises(ValueError):
+                    CONTROLS.perform('update-claude-code')
+                run.assert_not_called()
+                launcher.symlink_to(version)
+                self.assertEqual(CONTROLS.claude_code_version(), '2.1.311')
+                CONTROLS.perform('update-claude-code')
+                run.assert_called_once_with([str(launcher), 'update'], cwd=Path(temp),
+                                            check=True, timeout=900)
 
 
 class HelperInstallation(unittest.TestCase):

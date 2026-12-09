@@ -195,6 +195,8 @@ bar {
 exec_always --no-startup-id xrdb -merge /config/.Xresources
 exec_always --no-startup-id xsetroot -cursor_name left_ptr -solid "#20242c"
 for_window [window_role="browser"] floating disable
+# GTK file choosers can restore a size larger than the current HiDPI workspace.
+for_window [window_type="dialog" window_role="^GtkFileChooserDialog$"] floating enable, resize set width 85 ppt height 82 ppt, move position center
 bindsym Control+Shift+Return exec --no-startup-id /config/.local/bin/sandbox-terminal
 bindsym Control+Return mode "remote"
 # Desktop prefix has one entry point: Control+Return.
@@ -247,3 +249,4 @@ assign [class="^Google-chrome$"] 1
 assign [class="^com[.]anthropic[.]Claude$"] 2
 exec --no-startup-id /config/.local/bin/sandbox-session-restore
 exec --no-startup-id /config/.local/bin/sandbox-notification-listener
+exec --no-startup-id /usr/bin/python3 /config/.local/bin/sandbox-notify-download --watch

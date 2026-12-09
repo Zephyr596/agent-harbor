@@ -29,8 +29,8 @@ def main():
     dns_port=int(env['DNS_UPSTREAM_PORT'])
     if not 1<=dns_port<=65535:raise ValueError('Invalid DNS TCP port')
     ZoneInfo(env['SANDBOX_TZ'])
-    file_root=env.get('FILE_MANAGER_PATH','/config/projects')
-    if not file_root.startswith('/config/') or '..' in Path(file_root).parts:
+    file_root=Path(env.get('FILE_MANAGER_PATH','/config/projects'))
+    if file_root == Path('/config') or not file_root.is_relative_to('/config') or '..' in file_root.parts:
         raise ValueError('FILE_MANAGER_PATH must be an absolute directory below /config')
     if env.get('EXPECTED_EGRESS_IP'):ipaddress.IPv4Address(env['EXPECTED_EGRESS_IP'])
     uid,gid=int(env['SANDBOX_UID']),int(env['SANDBOX_GID'])
@@ -51,8 +51,18 @@ def main():
     if not args.config_only:
         data.mkdir(mode=0o700,exist_ok=True)
         shutil.copytree(root/'seed/home',data,dirs_exist_ok=True)
-        (data/Path(file_root).relative_to('/config')).mkdir(parents=True,exist_ok=True)
+        downloads = file_root / 'Downloads'
+        (data / downloads.relative_to('/config')).mkdir(mode=0o700, parents=True, exist_ok=True)
+        # Both native save dialogs and Chromium can discover the XDG Downloads location.
+        xdg_path = re.sub(r'([\\`"$])', r'\\\1', str(downloads))
+        (data / '.config/user-dirs.dirs').write_text(f'XDG_DOWNLOAD_DIR="{xdg_path}"\n')
+        bookmarks = data / '.config/gtk-3.0/bookmarks'
+        bookmarks.parent.mkdir(exist_ok=True)
+        bookmarks.write_text(f'{downloads.as_uri()} Downloads\n')
         public=data/'.local/share/sandbox';public.mkdir(parents=True,exist_ok=True)
+        (public / 'chrome-downloads.json').write_text(
+            json.dumps({'DefaultDownloadDirectory': str(downloads)}) + '\n'
+        )
         for src in [root/'apps.lock.json',root/'claude-update.lock.json',root/'policies/chrome-managed.json']:
             shutil.copy2(src,public/src.name)
         shutil.copy2(root/'seed/home/.local/share/applications/claude-pa.desktop',public/'claude-pa.desktop')

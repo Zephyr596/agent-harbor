@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Offer a file for download, or watch the Webtop Downloads directory."""
+
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import socket
+import stat
+import time
+from urllib.parse import quote
+
+
+def download_packet(root, file):
+    parts = file.relative_to(root).parts
+    if not parts or not file.is_file() or any(
+        "\\" in part or any(ord(c) < 32 or ord(c) == 127 for c in part) for part in parts
+    ):
+        raise ValueError("Expected a regular file with a valid download path.")
+    relative = "/".join(quote(part, safe="", errors="strict") for part in parts)
+    if len(relative) > 1000:
+        raise ValueError("The download path is too long for the notification bridge.")
+    return json.dumps({
+        "app": "Agent Harbor Download",
+        "summary": "Download ready",
+        "body": relative,
+    }).encode()
+
+
+def send_offer(state, packet):
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sender:
+        sender.settimeout(1)
+        sender.sendto(packet, str(state / "events.sock"))
+
+
+def snapshot(directory):
+    files = {}
+    for file in directory.iterdir():
+        if file.name.startswith(".") or file.name.lower().endswith((".crdownload", ".part", ".tmp")):
+            continue
+        try:
+            info = file.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISREG(info.st_mode):
+            files[file] = (info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    return files
+
+
+def watch_downloads(root, state):
+    directory = root / "Downloads"
+    if directory.is_symlink() or not directory.is_dir():
+        raise ValueError("Expected a Downloads directory inside the Webtop file directory.")
+    with (state / "downloads.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        offered = previous = snapshot(directory)
+        while True:
+            time.sleep(2)
+            if directory.is_symlink():
+                raise ValueError("The Downloads directory became a symbolic link.")
+            current = snapshot(directory)
+            offered = {file: signature for file, signature in offered.items() if file in current}
+            for file, signature in current.items():
+                if signature != previous.get(file) or signature == offered.get(file):
+                    continue
+                try:
+                    if file.is_symlink() or not file.resolve(strict=True).is_relative_to(directory):
+                        continue
+                    send_offer(state, download_packet(root, file))
+                except OSError:
+                    continue  # The bridge may be restarting.
+                except ValueError:
+                    offered[file] = signature
+                    continue
+                offered[file] = signature
+                break  # Pace notices so the Webtop client can display them.
+            previous = current
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    operation = parser.add_mutually_exclusive_group(required=True)
+    operation.add_argument("file", type=Path, nargs="?")
+    operation.add_argument("--watch", action="store_true")
+    args = parser.parse_args()
+    # The same bundle can run from /config or from its mounted directory on the host.
+    config = Path(__file__).resolve().parents[2]
+    try:
+        relative = Path(os.environ.get("FILE_MANAGER_PATH", "/config/projects")).relative_to("/config")
+        root = (config / relative).resolve(strict=True)
+        if root == config or not root.is_relative_to(config):
+            raise ValueError
+    except (OSError, ValueError):
+        parser.error("The Webtop file directory must exist inside /config.")
+    state = config / ".local/state/sandbox-notifications"
+    if args.watch:
+        try:
+            state.mkdir(mode=0o700, parents=True, exist_ok=True)
+            watch_downloads(root, state)
+        except (OSError, ValueError) as error:
+            parser.exit(1, f"Cannot monitor Webtop downloads: {error}\n")
+        return
+    try:
+        file = args.file.resolve(strict=True)
+        packet = download_packet(root, file)
+    except OSError:
+        parser.error("File must exist inside the configured Webtop file directory.")
+    except ValueError as error:
+        parser.error(str(error))
+    try:
+        send_offer(state, packet)
+    except OSError:
+        parser.exit(1, "Webtop's notification bridge is unavailable.\n")
+    print(f"Offered {file.name} to connected Webtop browsers with notifications enabled.")
+
+
+if __name__ == "__main__":
+    main()

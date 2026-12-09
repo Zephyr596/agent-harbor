@@ -16,10 +16,13 @@ import urllib.request
 HOME = Path('/config')
 ROOT = HOME / 'proot-apps/ghcr.io_linuxserver_proot-apps_claude'
 PROOT = str(HOME / '.local/bin/proot')
+PACKAGE_PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
 
 
 def run(*args, **kwargs):
-    return subprocess.run([PROOT, '-0', '-R', str(ROOT), *args], check=True, **kwargs)
+    # dpkg needs the guest's sbin tools even when launched by the desktop panel.
+    return subprocess.run([PROOT, '-0', '-R', str(ROOT), '/usr/bin/env',
+                           'PATH=' + PACKAGE_PATH, *args], check=True, **kwargs)
 
 
 def claude_running():
@@ -43,9 +46,15 @@ def validate_plan(plan):
 
 def download(spec, target):
     url = 'https://downloads.claude.ai/claude-desktop/apt/stable/' + spec['filename']
+    cached = HOME / '.cache/sandbox-claude-update' / (spec['sha256'] + '.deb')
+    if cached.is_file():
+        print('校验预传的官方安装包…', flush=True)
+        source = cached.open('rb')
+    else:
+        source = urllib.request.urlopen(url, timeout=60)
     digest = hashlib.sha256()
     total = 0
-    with urllib.request.urlopen(url, timeout=60) as response, target.open('wb') as output:
+    with source as response, target.open('wb') as output:
         for block in iter(lambda: response.read(1024 * 1024), b''):
             total += len(block)
             if total > spec['size']:

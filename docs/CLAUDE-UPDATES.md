@@ -1,12 +1,12 @@
 # Claude Desktop 原地升级
 
-日常使用可通过 **Harbor → 更新 Claude** 安装 `claude-update.lock.json` 的仓库验证版本。它实现下述流程中的校验、依赖检查、私密备份与原地安装；遇到维护脚本或依赖变化会停止。面板接入、进度和恢复说明见 [常用操作面板](DESKTOP-CONTROLS.md)。以下仍可用于管理员审核新版本或手动维护。
+日常使用可通过 **Harbor → 更新 Claude Desktop** 安装 `claude-update.lock.json` 锁定的版本。面板会校验安装包、检查依赖、创建私密备份，再原地安装。遇到维护脚本或依赖变化会停止。面板接入、进度和恢复说明见 [常用操作面板](DESKTOP-CONTROLS.md)。以下步骤可用于审核新版本或手动维护。
 
 维护已有沙盒时，优先更新现有 Debian PRoot 内的官方 `claude-desktop` 包。不要直接运行 `proot-apps update claude`：上游流程会先删除应用 rootfs，再下载新层，可能丢失后装的 Secret Service、开发工具入口和 `xdg-open` 修补。固定安装器的 `--replace` 也不是查找新版；它仍安装 `apps.lock.json` 中指定的层。
 
 ## 维护步骤
 
-1. 从 [Anthropic stable amd64 Packages](https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages) 选择明确版本，记录 `Filename`、`Size` 和 `SHA256`。可经沙盒既有代理下载对应 `.deb`，也可在管理端下载后经 SSH 传入。安装前在沙盒内核对大小和 SHA-256。
+1. 从 [Anthropic stable amd64 Packages](https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages) 选择明确版本，记录 `Filename`、`Size` 和 `SHA256`。可经沙盒既有代理下载对应 `.deb`，也可在管理端下载后经 SSH 传入。将与版本锁一致的安装包预传为 `/config/.cache/sandbox-claude-update/<SHA256>.deb`，面板便会使用它。安装前会在沙盒内重新核对大小和 SHA-256。
 2. 在普通 Webtop 用户的桌面终端，用现有 PRoot 执行 `apt-get -s --no-install-recommends install /config/…/claude-desktop.deb`，检查依赖计划。比较新包的维护脚本与已装版本；出现意外系统更改时先检查原因。
 3. 正常退出 Claude，确认主进程退出。私下备份完整 Claude rootfs、`/config/.config/Claude/`、`/config/.local/share/keyrings/`、启动器、DBus 激活服务和默认浏览器配置。备份含账号状态，目录应为 0700，归档应为 0600，不能提交仓库。
 4. 依赖已满足时，在普通桌面用户下执行下列命令；`DEB` 必须指向刚刚校验的具体制品：
@@ -27,6 +27,8 @@
 6. 在桌面会话中运行 `sandbox-claude-desktop`，确认界面、登录状态和版本。额外验收授权跳转与通知时，不自动授权连接器、不发送真实模型任务。失败则关闭新进程，恢复先前备份的 rootfs 和个人状态，再用原启动器打开。
 
 ## 版本记录
+
+2026-12-04 将面板目标设为 **18.19841.1 / amd64**。已核对 Anthropic 软件源签名、安装包大小和 SHA-256。在源机的 **6.28899.2** 应用层上，维护脚本一致，`dpkg --audit` 无输出，模拟安装只升级 Claude Desktop。实际安装和登录仍待验证。
 
 2026-11-21 在现有实例将 Claude Desktop 从 **5.11492.5** 升级到 **6.28899.2**。
 

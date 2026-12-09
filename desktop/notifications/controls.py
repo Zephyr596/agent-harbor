@@ -9,7 +9,8 @@ import sys
 import time
 
 ACTIONS = {'open-browser', 'open-claude', 'open-terminal', 'workspace-browser',
-           'workspace-claude', 'install-chrome', 'install-claude', 'setup-keyring', 'update-claude'}
+           'workspace-claude', 'install-chrome', 'install-claude', 'setup-keyring',
+           'update-claude', 'update-claude-code'}
 HOME = Path('/config')
 STATE = HOME / '.local/state/sandbox-controls'
 LIB = HOME / '.local/lib/sandbox'
@@ -77,6 +78,18 @@ def busy():
     return False
 
 
+def claude_code_version():
+    launcher = HOME / '.local/bin/claude'
+    versions = HOME.resolve() / '.local/share/claude/versions'
+    try:
+        target = launcher.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    if target.parent == versions and target.is_file() and os.access(target, os.X_OK):
+        return target.name
+    return None
+
+
 def status():
     state_dir()
     try:
@@ -123,6 +136,7 @@ def status():
     except OSError:
         tail = ''
     return {'desktop_ready': ready, 'apps': apps, 'target_version': target,
+            'claude_code_version': claude_code_version(),
             'keyring': (root / 'usr/bin/gnome-keyring-daemon').exists(),
             'busy': active, 'job': job, 'log': tail}
 
@@ -178,6 +192,11 @@ def perform(action):
         subprocess.run(['/bin/bash', str(LIB / 'install-secret-service.sh')], check=True)
     elif action == 'update-claude':
         subprocess.run(['/usr/bin/python3', str(LIB / 'update-claude.py')], check=True)
+    elif action == 'update-claude-code':
+        if not claude_code_version():
+            raise ValueError('未检测到可更新的 Claude Code 原生安装。')
+        subprocess.run([str(HOME / '.local/bin/claude'), 'update'], cwd=HOME,
+                       check=True, timeout=900)
     else:
         raise ValueError('Unknown desktop action')
 
@@ -230,7 +249,9 @@ if __name__ == '__main__':
             if os.geteuid() == 0:
                 raise ValueError('Run as the ordinary desktop user')
             perform(action)
-            job.update(state='succeeded', message='操作完成。打开应用后请检查界面。')
+            message = ('Claude Code 更新检查完成。下次启动时会使用当前安装版本。'
+                       if action == 'update-claude-code' else '操作完成。打开应用后请检查界面。')
+            job.update(state='succeeded', message=message)
         except Exception as error:
             print(str(error), flush=True)
             job.update(state='failed', message='操作失败，请查看日志；不会自动重试。')

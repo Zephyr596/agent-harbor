@@ -37,12 +37,15 @@
       <div class="harbor-app"><h3>Claude Desktop</h3><div class="harbor-status" data-status="claude">正在连接桌面…</div><div class="harbor-row">
         <button type="button" class="harbor-action harbor-primary" data-action="open-claude" disabled>打开 Claude</button>
         <button type="button" class="harbor-action" data-action="install-claude" hidden>安装 Claude</button>
-        <button type="button" class="harbor-action" data-action="update-claude" disabled>更新 Claude</button>
+        <button type="button" class="harbor-action" data-action="update-claude" disabled>更新 Claude Desktop</button>
         <button type="button" class="harbor-action" data-action="setup-keyring" hidden>配置钥匙串</button>
       </div></div>
       <div class="harbor-app"><h3>Chrome 浏览器</h3><div class="harbor-status" data-status="chrome">正在检查安装…</div><div class="harbor-row">
         <button type="button" class="harbor-action harbor-primary" data-action="open-browser" disabled>打开浏览器</button>
         <button type="button" class="harbor-action" data-action="install-chrome" hidden>安装浏览器</button>
+      </div></div>
+      <div class="harbor-app" data-claude-code hidden><h3>Claude Code CLI</h3><div class="harbor-status" data-status="claude-code"></div><div class="harbor-row">
+        <button type="button" class="harbor-action" data-action="update-claude-code" disabled>升级 Claude Code</button>
       </div></div>
       <div class="harbor-row"><button type="button" class="harbor-action" data-action="open-terminal" disabled>终端</button><button type="button" class="harbor-action" data-action="workspace-browser" disabled>工作区 1</button><button type="button" class="harbor-action" data-action="workspace-claude" disabled>工作区 2</button></div>
       <p class="harbor-note" data-target></p>
@@ -82,14 +85,21 @@
       install.disabled = busy || !state.desktop_ready || app.present;
     }
     const claude = state.apps.claude;
+    const codeVersion = state.claude_code_version;
+    $('[data-claude-code]').hidden = !codeVersion;
+    $('[data-status="claude-code"]').textContent = codeVersion ? `已安装 · ${codeVersion}` : '';
+    $('[data-action="update-claude-code"]').disabled = busy || !state.desktop_ready || !codeVersion;
     const update = $('[data-action="update-claude"]');
     update.hidden = !claude.installed;
     update.disabled = busy || !state.desktop_ready || claude.running || claude.recovery || !state.target_version || claude.version === state.target_version;
-    update.title = claude.running ? '请先从 Claude 菜单正常退出' : '更新到仓库验证版本';
+    const atTarget = state.target_version && claude.version === state.target_version;
+    update.title = atTarget ? '已达到配置的版本' : claude.running ? '请先正常退出 Claude Desktop' : '更新到仓库验证版本';
     const keyring = $('[data-action="setup-keyring"]');
     keyring.hidden = !claude.installed || state.keyring;
     keyring.disabled = busy || claude.running || claude.recovery || !state.desktop_ready;
-    $('[data-target]').textContent = claude.running ? '更新前请先从 Claude 菜单正常退出应用。' : `Claude 更新目标：${state.target_version || '未配置'}（仓库验证版本）`;
+    $('[data-target]').textContent = atTarget ? `Claude Desktop 已达到配置的版本 ${state.target_version}。`
+      : claude.running ? '更新前请先正常退出 Claude Desktop。'
+      : `Claude Desktop 更新目标：${state.target_version || '未配置'}（仓库验证版本）`;
     $('[data-log]').textContent = state.log || '还没有操作记录。';
     if (!pending) message.textContent = state.busy ? '操作正在执行，可收起面板或刷新页面。' : state.job?.message || (state.desktop_ready ? '桌面已连接，选择一个操作开始。' : '桌面尚未就绪，稍后自动重试。');
     $('[data-confirm]').disabled = busy || !state.desktop_ready;
@@ -125,10 +135,11 @@
   }
   for (const button of buttons) button.addEventListener('click', () => {
     const action = button.dataset.action;
-    if (action.startsWith('install-') || action === 'setup-keyring' || action === 'update-claude') {
+    if (action.startsWith('install-') || action.startsWith('update-') || action === 'setup-keyring') {
       pending = action; confirmation.hidden = false;
       confirmation.querySelector('p').textContent = action === 'update-claude'
         ? `更新到 ${state.target_version}：校验官方安装包，备份应用层与个人状态，再原地更新。备份包含登录凭据，仅保存在此桌面。需要足够磁盘空间；请先退出 Claude。`
+        : action === 'update-claude-code' ? '使用现有代理运行官方 claude update，按 Claude Code 的发布通道检查并安装更新。'
         : action === 'setup-keyring' ? '在现有 Claude 应用层内安装固定版本的钥匙串组件。请先退出 Claude；不会修改宿主机。'
         : `下载仓库锁定的${action === 'install-chrome' ? '浏览器' : 'Claude 和钥匙串组件'}，使用当前代理安装。不会覆盖已有应用目录。`;
       message.textContent = '确认后开始，可在操作日志中查看进度。';

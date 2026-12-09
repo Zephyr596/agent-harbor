@@ -47,6 +47,7 @@ class PreparationTests(unittest.TestCase):
         self.assertTrue((self.root / 'webtop-data/.local/bin/sandbox-notification-listener').is_file())
         self.assertTrue((self.root / 'webtop-data/.local/lib/sandbox-notifications/listener.py').is_file())
         self.assertTrue((self.root / 'webtop-data/projects').is_dir())
+        self.assertTrue((self.root / 'webtop-data/projects/Downloads').is_dir())
         for name in ['install-proot-app.py', 'install-secret-service.sh', 'update-claude.py']:
             self.assertTrue((self.root / 'webtop-data/.local/lib/sandbox' / name).is_file())
         self.assertTrue((self.root / 'webtop-data/.local/share/sandbox/claude-update.lock.json').is_file())
@@ -67,6 +68,19 @@ class PreparationTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(sentinel.read_text(), 'preserve this')
         self.assertFalse((self.root / 'config/sing-box.json').exists())
+
+    def test_downloads_follow_the_existing_file_manager_root(self):
+        self.write_env({'FILE_MANAGER_PATH=/config/projects': 'FILE_MANAGER_PATH=/config/test files'})
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        home = self.root / 'webtop-data'
+        self.assertTrue((home / 'test files/Downloads').is_dir())
+        self.assertEqual((home / '.config/user-dirs.dirs').read_text(),
+                         'XDG_DOWNLOAD_DIR="/config/test files/Downloads"\n')
+        self.assertEqual((home / '.config/gtk-3.0/bookmarks').read_text(),
+                         'file:///config/test%20files/Downloads Downloads\n')
+        policy = json.loads((home / '.local/share/sandbox/chrome-downloads.json').read_text())
+        self.assertEqual(policy, {'DefaultDownloadDirectory': '/config/test files/Downloads'})
 
     def test_invalid_parameters_do_not_create_runtime_files(self):
         for replacements in [

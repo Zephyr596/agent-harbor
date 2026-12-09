@@ -91,6 +91,11 @@ def main():
     if args.app=='chrome':
         policy=root/'etc/opt/chrome/policies/managed/sandbox-proxy.json';policy.parent.mkdir(parents=True,exist_ok=True)
         shutil.copy2('/config/.local/share/sandbox/chrome-managed.json',policy)
+        download_policy = Path('/config/.local/share/sandbox/chrome-downloads.json')
+        if download_policy.is_file():
+            recommended = policy.parent.parent / 'recommended'
+            recommended.mkdir(exist_ok=True)
+            shutil.copy2(download_policy, recommended / 'sandbox-downloads.json')
         wrapper=bins/'chrome-pa';wrapper.write_text('#!/bin/sh\nexec /config/.local/bin/proot-apps run ghcr.io/linuxserver/proot-apps:chrome "$@"\n');wrapper.chmod(0o755)
     else:
         wrapper=bins/'claude-pa';wrapper.write_text('#!/bin/sh\nexec /config/.local/bin/sandbox-claude-desktop "$@"\n');wrapper.chmod(0o755)

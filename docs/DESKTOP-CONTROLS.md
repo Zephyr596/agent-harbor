@@ -9,7 +9,8 @@
 | 打开 Claude / 浏览器 | 切换到已有窗口；没有窗口时用项目的代理启动器打开 |
 | 安装 Claude / 浏览器 | 未安装时展示；下载并校验 `apps.lock.json` 的固定应用层，不覆盖已有目录 |
 | 配置钥匙串 | 已装 Claude 缺少 keyring 时展示；调用项目的固定版本安装脚本 |
-| 更新 Claude | 更新到 `claude-update.lock.json` 记录的验证版本，保留现有 PRoot 中的后装组件 |
+| 更新 Claude Desktop | 更新到 `claude-update.lock.json` 记录的验证版本，保留现有 PRoot 中的后装组件 |
+| 升级 Claude Code | 检测到独立 CLI 的原生安装时显示。确认后经桌面代理执行 `claude update`，沿用 CLI 设置中的发布通道 |
 | 终端、工作区 1 / 2 | 打开终端，或切换到浏览器 / Claude 工作区 |
 | 操作日志、第一次使用 | 查看进度、错误与新手提示 |
 
