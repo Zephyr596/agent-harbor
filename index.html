@@ -172,7 +172,7 @@
       <div class="platform-grid">
         <article class="tone-card platform">
           <h3>macOS</h3>
-          <p>Apple Silicon · 实验版</p>
+          <p>Apple Silicon · 可本地构建 DMG</p>
           <a class="tone-btn tone-focus" data-variant="secondary" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.md">Mac 安装指南</a>
         </article>
         <article class="tone-card platform">
@@ -187,10 +187,11 @@
         </article>
       </div>
       <a class="tone-btn tone-focus" data-variant="primary" href="https://github.com/Zephyr596/agent-harbor/releases">查看下载</a>
+      <p class="note">Mac 实验版已验证 DMG 挂载、命令行创建工作空间和桌面重连。DMG 目前在本地构建，尚未签名或公证。<a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.md#mac-本机入口">查看构建步骤</a>。</p>
       <details class="tone-accordion-item detail-block">
         <summary class="tone-accordion-trigger tone-focus">系统要求与源码安装</summary>
         <div class="tone-accordion-panel">
-          <p>Mac 需要 macOS 14+、ARM64 Python 3.10+、Homebrew 和约 18 GiB 空间。Windows 需要 Windows 10 22H2 或 11、带 Tk 的 64 位 Python 3.10+ 和约 20 GiB 空间。Ubuntu 需要 Docker Engine 与 Compose。</p>
+          <p>Mac 需要 macOS 14+、ARM64 Python 3.10+、Homebrew，首次安装建议预留约 18 GiB。Windows 需要 Windows 10 22H2 或 11、带 Tk 的 64 位 Python 3.10+，首次安装建议预留约 20 GiB。Ubuntu 需要 Docker Engine 与 Compose。</p>
           <div class="tone-code-block copy-block">
         <code id="clone-cmd">git clone https://github.com/Zephyr596/agent-harbor.git</code>
         <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#clone-cmd" aria-label="复制 Git 命令" hidden>复制</button>
