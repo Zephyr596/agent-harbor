@@ -1187,8 +1187,49 @@ class WindowsWorkspace(unittest.TestCase):
             self.assertEqual(windows.main(), 1)
             self.assertEqual(json.loads(output.getvalue()), {'ok': False, 'error': 'resume_refused', 'deployment': False})
 
+    def test_guest_image_checks_before_registration(self):
+        binary = b'\x7fELF\x02\x01' + bytes(12) + b'\x3e\x00'
+        settings = (b'[boot]\nsystemd=true\n[user]\ndefault=lab\n[automount]\nenabled=false\nmountFsTab=false\n'
+                    b'[interop]\nenabled=false\nappendWindowsPath=false\n')
+        files = {'etc/wsl.conf': settings, 'etc/passwd': b'lab:x:1000:1000::/home/lab:/bin/bash\n',
+                 'usr/lib/os-release': b'ID=ubuntu\nVERSION_ID="24.04"\n', 'usr/bin/docker': binary,
+                 'usr/bin/python3.12': binary, 'usr/bin/curl': binary, 'usr/lib/systemd/systemd': binary}
+        with tempfile.TemporaryDirectory() as temp, patch.object(windows, 'query') as query, \
+                patch.object(windows.shutil, 'disk_usage', return_value=Mock(free=20 * 1024**3)):
+            parent = Path(temp).resolve()
+            image = parent / 'rootfs.tar'
+            def build(changes):
+                with tarfile.open(image, 'w') as archive:
+                    for name, data in (files | changes).items():
+                        entry = tarfile.TarInfo(name)
+                        entry.size = len(data)
+                        entry.mode = 0o755
+                        archive.addfile(entry, io.BytesIO(data))
+                return hashlib.sha256(image.read_bytes()).hexdigest()
+
+            for change in ({'etc/wsl.conf': settings.replace(b'enabled=false', b'enabled=true')},
+                           {'usr/bin/docker': b'wrong'}, {'etc/passwd': b'lab:x:0:0::/home/lab:/bin/bash'},
+                           {'../unexpected': b'bad'}):
+                self.assertEqual(windows.import_guest(image, build(change), parent)['error'], 'image_unconfirmed')
+            digest = build({})
+            self.assertFalse(windows.import_guest(image, '0' * 64, parent)['attempted'])
+            query.assert_not_called()
+            query.return_value = self.running.lower()
+            self.assertEqual(windows.import_guest(image, digest, parent)['error'], 'distro_exists')
+            query.side_effect = [b'private-name', b'', self.inventory]
+            report = windows.import_guest(image, digest, parent)
+            self.assertTrue(report['registered'])
+            self.assertNotIn('private-name', json.dumps(report))
+            command = query.call_args_list[-2].args
+            self.assertEqual(command[1:4], ('--import', windows.DISTRO, str(parent / windows.DISTRO)))
+            self.assertEqual(command[-2:], ('--version', '2'))
+            self.assertNotEqual(Path(command[4]), image)
+            self.assertFalse(Path(command[4]).exists())
+            self.assertEqual(windows.import_guest(image, digest, parent)['error'], 'import_directory')
+            self.assertEqual(hashlib.sha256(image.read_bytes()).hexdigest(), digest)
+
     def test_cli_requires_consent_before_effects(self):
-        for action in ('probe', 'engine', 'download', 'trial', 'loopback', 'container', 'firewall', 'egress-lab', 'desktop', 'create', 'resume'):
+        for action in ('import-guest', 'probe', 'engine', 'download', 'trial', 'loopback', 'container', 'firewall', 'egress-lab', 'desktop', 'create', 'resume'):
             with patch.object(sys, 'argv', ['windows_workspace.py', action]), patch.object(sys, 'stderr'), \
                     patch.object(subprocess, 'run') as run, self.assertRaises(SystemExit) as error:
                 windows.main()

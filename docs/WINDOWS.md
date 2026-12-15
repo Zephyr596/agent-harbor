@@ -1,6 +1,6 @@
 # Windows 本机实验：准备与诊断
 
-本阶段支持准备 amd64 离线包、检查专用 WSL 实验环境、测试容器隔离、演练代理与 DNS 故障，以及[临时桌面预览](#临时桌面预览)和[离线工作区](#离线工作区)。不创建发行版、不安装 Docker。Windows 本机运行、休眠恢复、Chrome 和登录尚未通过验收。不要为通过检查而改动日常使用的 WSL、Docker Desktop、代理或防火墙。
+本阶段支持准备 amd64 离线包、检查专用 WSL 实验环境、测试容器隔离、演练代理与 DNS 故障，以及[临时桌面预览](#临时桌面预览)和[离线工作区](#离线工作区)。窗口不创建发行版、不安装 Docker。Windows 本机运行、休眠恢复、Chrome 和登录尚未通过验收。不要为通过检查而改动日常使用的 WSL、Docker Desktop、代理或防火墙。
 
 ## 核对源码 ZIP
 
@@ -43,13 +43,32 @@ Set-Location "source/$prefix" -ErrorAction Stop
 
 `resume_refused` 表示服务器拒绝续传。工具会丢弃该文件的残片，不自动重试；用户可确认后重新选择相同目录，缺失的文件从头下载。`download_incomplete` 时先检查剩余空间、权限、网络和并发下载。不要手动重命名残片，也不要把未校验的目录直接传入客机。
 
+## 手动导入专用环境（命令行实验）
+
+仅供已安装 WSL 2 且没有 `AgentHarbor-Lab` 的测试机。需要自行准备**可信、无个人资料、已配置好引擎的 Ubuntu 24.04 x64 根文件系统**和从独立可信渠道取得的 SHA-256。项目不提供此镜像。它不是桌面离线包，也不是源码 ZIP。未知来源的系统镜像即使摘要匹配也不要使用。
+
+先只读检查普通未压缩 `.tar`（最多 8 GiB）。检查覆盖系统版本、普通用户、部分 x64 可执行文件和 `etc/wsl.conf`；要求 `boot.systemd=true`、`user.default` 指向普通用户、`automount.enabled=false`、`automount.mountFsTab=false`、`interop.enabled=false` 和 `interop.appendWindowsPath=false`，不接受其他设置。不能据此证明镜像安全、Docker 可用或网络隔离。
+
+```powershell
+$digest = Read-Host '可信的 SHA-256'
+py -3 -B tools/wsl_image.py D:\images\rootfs.tar --sha256 $digest
+```
+
+核对 `ok=true` 后，由用户单独授权以下注册操作。选择项目外、仅自己可写的本地固定磁盘目录，预留两倍镜像大小加 10 GiB。注册会持久创建 `D:\Labs\AgentHarbor-Lab` 和同名 WSL 2 发行版；如果此前没有发行版，请注意首次注册可能影响默认环境。不要并行操作 WSL。
+
+```powershell
+py -3 -B tools/windows_workspace.py import-guest --image D:\images\rootfs.tar --sha256 $digest --folder D:\Labs --confirm
+```
+
+工具重新校验临时副本，不覆盖现有目录或同名发行版。`registered=true` 仅表示注册后清单匹配，未进入客机或启动桌面。`attempted=true` 且失败时可能已有残留，先核对任务、目录和 WSL 清单，勿重试、注销或删除。当前仅有合成镜像和模拟注册测试，未在 Windows 实机验证。
+
 ## 专用环境与按需唤醒
 
 先在「诊断与临时预览」选择「查看实验环境状态」。准备离线包不要求安装 WSL。要运行桌面，请按结果选择：
 
 | 状态 | 下一步 |
 | --- | --- |
-| `wsl_missing` / `dedicated_guest_missing` | 先停止桌面准备。本工具不安装 WSL 或创建发行版，不使用默认发行版，不要改名接管日常环境。 |
+| `wsl_missing` / `dedicated_guest_missing` | 先停止桌面准备。窗口不安装 WSL 或创建发行版，不使用默认发行版，不要改名接管日常环境。已有可信专用镜像时可参考[手动导入](#手动导入专用环境命令行实验)。 |
 | `guest=running` | 依次确认「检查实验环境」「检查专用引擎」，处理未通过项。无需勾选唤醒。 |
 | `guest=stopped` | 如果确认这是自己准备的可信专用环境，可在新建或重开时勾选「允许本次唤醒」，并在单独弹窗确认。否则保持停止。 |
 

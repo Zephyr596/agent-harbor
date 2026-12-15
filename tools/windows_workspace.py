@@ -10,6 +10,7 @@ import platform
 import queue
 import re
 import secrets
+import shutil
 import socket
 import ssl
 import stat
@@ -24,6 +25,7 @@ import bundle_check
 import offline
 import probe_host
 import wsl_guest_probe
+import wsl_image
 
 DISTRO = 'AgentHarbor-Lab'
 GUEST = Path(__file__).with_name('wsl_guest_probe.py')
@@ -45,6 +47,46 @@ def query(executable, *arguments, source=b'', timeout=30):
     if len(result.stdout) > 65536:
         raise ValueError('Unexpected output')
     return result.stdout
+
+
+def import_guest(image, digest, parent):
+    report = dict(schema=1, deployment=False, ok=False, next='stop', attempted=False)
+    if platform.system() != 'Windows' or platform.machine().lower() not in ('amd64', 'x86_64'):
+        return report | {'error': 'requires_windows_x64'}
+    executable = probe_host.wsl_executable()
+    if not executable:
+        return report | {'error': 'wsl_missing'}
+    target = parent / DISTRO
+    failure = 'import_directory'
+    try:
+        if not wsl_image.local_path(parent) or not parent.is_dir() or os.path.lexists(target):
+            return report | {'error': failure}
+        failure = 'image_unconfirmed'
+        if not wsl_image.local_path(image) or not image.is_file():
+            return report | {'error': failure}
+        if shutil.disk_usage(parent).free < 2 * image.stat().st_size + 10 * 1024**3:
+            return report | {'error': 'import_space'}
+        with tempfile.TemporaryDirectory(dir=parent, prefix='.harbor-import-') as temporary:
+            archive = Path(temporary) / 'rootfs.tar'
+            with archive.open('x+b') as snapshot:
+                wsl_image.verify(image, digest, snapshot)
+            failure = 'probe_incomplete'
+            before = names(query(executable, '--list', '--quiet'))
+            if any(name.casefold() == DISTRO.casefold() for name in before):
+                return report | {'error': 'distro_exists'}
+            failure = 'import_directory'
+            if not wsl_image.local_path(parent):
+                return report | {'error': failure}
+            target.mkdir(mode=0o700)
+            failure = 'import_unconfirmed'
+            report['attempted'] = True
+            query(executable, '--import', DISTRO, str(target), str(archive), '--version', '2', timeout=1200)
+            after = names(query(executable, '--list', '--quiet'))
+            if sorted(after) != sorted([*before, DISTRO]):
+                return report | {'error': failure}
+        return report | {'ok': True, 'registered': True, 'next': 'status'}
+    except wsl_image.IMAGE_ERRORS + (subprocess.SubprocessError,):
+        return report | {'error': failure}
 
 
 def inspect_windows(guest=False, engine=False):
@@ -594,7 +636,7 @@ def container_trial(files, firewall=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('action', choices=('status', 'probe', 'engine', 'recovery', 'verify', 'download', 'trial', 'loopback',
-                                           'container', 'firewall', 'egress-lab', 'desktop', 'create', 'resume'))
+                                           'container', 'firewall', 'egress-lab', 'desktop', 'create', 'resume', 'import-guest'))
     browser = parser.add_mutually_exclusive_group()
     browser.add_argument('--preview', action='store_true')
     browser.add_argument('--interaction', action='store_true')
@@ -603,6 +645,8 @@ def main():
     parser.add_argument('--wake', action='store_true', help='Allow starting the dedicated stopped guest for this session')
     parser.add_argument('--confirm', action='store_true')
     parser.add_argument('--folder', type=Path)
+    parser.add_argument('--image', type=Path)
+    parser.add_argument('--sha256')
     args = parser.parse_args()
     if (args.preview or args.interaction or args.chrome) and args.action != 'desktop':
         parser.error('--preview, --interaction and --chrome require desktop')
@@ -613,6 +657,14 @@ def main():
         parser.error('--wake requires create or resume')
     if args.cache and (not session or (args.cache == 'reuse' and args.action != 'resume')):
         parser.error('--cache save requires create or resume; reuse requires resume')
+    if args.action == 'import-guest':
+        if not args.image or not args.sha256 or not args.folder:
+            parser.error('import-guest requires --image, --sha256 and --folder')
+        report = import_guest(args.image, args.sha256, args.folder)
+        print(json.dumps(report))
+        return int(not report['ok'])
+    if args.image is not None or args.sha256 is not None:
+        parser.error('--image and --sha256 require import-guest')
     if (args.folder is not None) != ((session and args.cache != 'reuse') or args.action in ('verify', 'download', 'trial', 'container', 'firewall', 'egress-lab', 'desktop')):
         parser.error('Unexpected or missing --folder DIRECTORY')
     if session and not sys.stdin.isatty():
