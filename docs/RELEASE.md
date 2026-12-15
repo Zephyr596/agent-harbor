@@ -30,7 +30,7 @@ cd agent-harbor-v0.1.0-alpha
 
 ## Mac 本地构建
 
-从已核验的解压目录按[本机入口](NATIVE-ARM64.md#mac-本机入口)构建可选的 `Agent Harbor.app`。构建器只复制公开清单内的模板，拒绝写入源码目录和覆盖既有应用。此产物仅供本地试验，草稿流程不上传未签名的应用。分发前仍需另行验证系统启动、签名、公证和依赖交付。
+从已核验的源码构建 `Agent Harbor.app`，或在 Mac 上运行 `python3 tools/build_mac_app.py "$out" --dmg`。DMG 内含启动器与「应用程序」快捷方式。构建器只复制公开清单内的模板，拒绝写入源码目录或覆盖既有产物。当前为本地试验包，公开分发前需要开发者签名、公证和干净主机验收。见 [Mac 本机入口](NATIVE-ARM64.md#mac-本机入口)。
 
 ## GitHub 草稿流程
 
