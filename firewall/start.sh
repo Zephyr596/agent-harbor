@@ -6,7 +6,9 @@ EGRESS_SERVER_PORT="${EGRESS_SERVER_PORT:-28443}"
 
 # 默认拒绝全部 IPv4 出站
 iptables -P OUTPUT DROP
+ip6tables -P OUTPUT DROP
 iptables -F OUTPUT
+ip6tables -F OUTPUT
 
 # 禁止 DNS 直接出站，包括 Docker 内置 DNS
 iptables -A OUTPUT -p udp --dport 53 -j REJECT
@@ -26,9 +28,7 @@ iptables -A OUTPUT \
   -p tcp --dport "$EGRESS_SERVER_PORT" \
   -j ACCEPT
 
-# 禁止 IPv6 出站
-ip6tables -P OUTPUT DROP
-ip6tables -F OUTPUT
+sh /check.sh
 
 echo "Egress firewall initialized"
 iptables -S OUTPUT

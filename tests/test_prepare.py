@@ -15,7 +15,7 @@ class PreparationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / 'deployment'
-        shutil.copytree(SOURCE, self.root, ignore=shutil.ignore_patterns('.git', '__pycache__', 'webtop-data'))
+        shutil.copytree(SOURCE, self.root, ignore=shutil.ignore_patterns('.git', '__pycache__', 'webtop-data', '.env', '.harbor', 'sing-box.json'))
         self.env = (self.root / '.env.example').read_text().replace(
             'REPLACE_PROXY_IPV4', '192.0.2.10'
         ).replace('REPLACE_WITH_16_BYTE_BASE64_KEY', 'AAAAAAAAAAAAAAAAAAAAAA==')
@@ -44,6 +44,7 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(len(config['outbounds']), 1)
         self.assertEqual(len(config['dns']['servers']), 1)
         self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+        self.assertEqual((self.root / 'webtop-data/.cache').stat().st_mode & 0o777, 0o700)
         self.assertTrue((self.root / 'webtop-data/.local/bin/sandbox-notification-listener').is_file())
         self.assertTrue((self.root / 'webtop-data/.local/lib/sandbox-notifications/listener.py').is_file())
         self.assertTrue((self.root / 'webtop-data/projects').is_dir())

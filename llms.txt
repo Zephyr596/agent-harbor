@@ -1,0 +1,19 @@
+# Agent Harbor
+
+> Experimental single-user browser workspace. Default Ubuntu deployment or opt-in local Apple Silicon experiment.
+
+## Deployment
+- [Windows experiment](docs/WINDOWS.md): Harbor.cmd, offline bundles, dedicated WSL diagnostics and opt-in workspace sessions; not yet hardware-validated
+- [Mac experiment](docs/NATIVE-ARM64.md): dedicated ARM64 guest, local dashboard and redacted diagnostics
+- [Architecture constraints](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md): browser workspace, internal Chrome and isolation requirements
+- [Resource measurements](validation/RESOURCES.md): scope and limitations of container and host samples
+- [Agent workflow](AGENT-USE.md): authorization, stdin configuration and JSON commands
+- [Host-only jobs](docs/CONTROL.md): opt-in commands, job IDs and private local event stream
+- [Install](docs/INSTALL.md): CPU installation and private access
+- [Support matrix](docs/PRODUCT.md): observed versus unverified behavior
+- [Security](docs/SECURITY.md): access and credential boundaries
+- [Recovery](docs/TROUBLESHOOTING.md): interrupted install and diagnostics
+- [Backup](docs/BACKUP.md): offline copies, separate restore and rollback
+- [Release](docs/RELEASE.md): alpha packaging and validation requirements
+- [Validation](validation/CLEAN-HOST.md): independent acceptance gates
+- [Manual deployment](docs/REPRODUCE.md): architecture and advanced operations

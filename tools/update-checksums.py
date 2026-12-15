@@ -28,7 +28,7 @@ def main():
             raise SystemExit('Manifest differs; inspect changes, then run tools/update-checksums.py')
         print('Manifest matches repository files')
     else:
-        manifest.write_text(result)
+        manifest.write_bytes(result.encode('utf-8'))
         print('Recorded', len(lines), 'files')
 
 

@@ -1,0 +1,44 @@
+{
+  "gnome-keyring": {
+    "architecture": "arm64",
+    "filename": "pool/main/g/gnome-keyring/gnome-keyring_50.0-1_arm64.deb",
+    "sha256": "e264622d2b560abfee8fe5a4c3639780063779daa105f47a209bca3c7f96a6a5",
+    "size": 608266,
+    "version": "50.0-1"
+  },
+  "libgck-1-0": {
+    "architecture": "arm64",
+    "filename": "pool/main/g/gcr/libgck-1-0_3.41.2-6_arm64.deb",
+    "sha256": "12d763d2ece22bd3572c5104f4d6ec0d1b5de11ee37e5318d98c82424b535937",
+    "size": 79510,
+    "version": "3.41.2-6"
+  },
+  "libgcr-base-3-1": {
+    "architecture": "arm64",
+    "filename": "pool/main/g/gcr/libgcr-base-3-1_3.41.2-6_arm64.deb",
+    "sha256": "d510f33eba4b06fcdbd188ca7656aa3a4f802223b701bb86aa9689a0273ad4ee",
+    "size": 195614,
+    "version": "3.41.2-6"
+  },
+  "libsecret-1-0": {
+    "architecture": "arm64",
+    "filename": "pool/main/libs/libsecret/libsecret-1-0_0.21.7-2build1_arm64.deb",
+    "sha256": "af65efbf62fa801b24c2416c877b588517f4e754d85652c96ea261abf736a4d4",
+    "size": 116030,
+    "version": "0.21.7-2build1"
+  },
+  "libsecret-common": {
+    "architecture": "all",
+    "filename": "pool/main/libs/libsecret/libsecret-common_0.21.7-2build1_all.deb",
+    "sha256": "ac8c3a7214a6f85147c6fb1c516baf64abf26cf1fc90623671a848ed377d4932",
+    "size": 5608,
+    "version": "0.21.7-2build1"
+  },
+  "libsecret-tools": {
+    "architecture": "arm64",
+    "filename": "pool/universe/libs/libsecret/libsecret-tools_0.21.7-2build1_arm64.deb",
+    "sha256": "5b1bf8c2ee5e75708989330d014f34013615eeee7e281ac6f18f141f255c302c",
+    "size": 12104,
+    "version": "0.21.7-2build1"
+  }
+}

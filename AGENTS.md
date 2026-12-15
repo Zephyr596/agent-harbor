@@ -1,6 +1,7 @@
 # Agent working agreement
 
 Read README.md, docs/REPRODUCE.md and CURRENT-ENVIRONMENT.md before changing deployment behavior.
+Read docs/ARCHITECTURE.md and docs/ROADMAP.md before changing runtime, desktop, networking or lifecycle behavior. Preserve the browser desktop and running tasks across display disconnects. Measure resource costs before choosing a new default runtime.
 
 - Work on repository templates. Do not SSH to an existing installation, restart its services, modify Tailscale settings, or install a Mac LaunchAgent merely to validate a patch.
 - Never commit runtime .env files, generated sing-box credentials, webtop-data, browser/account profiles, SSH keys or Tailscale state. Use documentation-range IPs and synthetic keys in tests.

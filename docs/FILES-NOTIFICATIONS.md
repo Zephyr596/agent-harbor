@@ -4,9 +4,11 @@
 
 展开 Webtop 工具栏 → **文件 → 下载文件**，会打开内置文件管理器。默认根目录是 `/config/projects`，可进入子文件夹或新建文件夹，再点 **上传** 选择本机文件；每项旁边的下载按钮可取回文件。工具栏直接的“上传文件”入口适合上传到根目录，选择目标子目录时使用文件管理器里的“上传”。
 
-文件走浏览器当前的 HTTPS 管理连接，直接写入容器可见的目录，不需要先 SSH 上传到宿主再手动复制。Docker 持久卷仍实际存储在宿主 `webtop-data/projects`，网络和存储没有绕过承载容器的宿主机。通过 Tailscale 入口可以不依赖 Mac 的 localhost SSH 转发。
+文件走浏览器当前的 HTTPS 管理连接，不需要先 SSH 上传再手动复制。默认 amd64 部署将文件存储在宿主 `webtop-data/projects`。通过 Tailscale 入口可以不依赖 Mac 的 localhost SSH 转发。
 
-`.env` 的 `FILE_MANAGER_PATH` 可改为 `/config` 下的其他目录；默认 `/config/projects`。干净部署由 `prepare.py` 创建该目录。已有 HOME 不要重新运行种子覆盖；应手动创建需要的目录并核对 UID/GID。
+**[ARM64 实验部署](NATIVE-ARM64.md#在浏览器与应用间传文件)** 固定使用 `/config/projects`。项目和 `Downloads` 分别存在客机的 `native-data/projects` 与 `native-data/downloads`，不挂载 Mac 文件夹。持久 Chrome 内使用 `/config/Downloads`，持久 Claude 内使用 `/config/projects/Downloads`。下文的自定义路径、应用内通知和默认下载位置说明针对 amd64 部署。
+
+amd64 的 `.env` 中 `FILE_MANAGER_PATH` 可改为 `/config` 下的其他目录；默认 `/config/projects`。干净部署由 `prepare.py` 创建该目录。已有 HOME 不要重新运行种子覆盖；应手动创建需要的目录并核对 UID/GID。
 
 文件管理器展示的“文件”根就是该配置目录，不展示 `/config/.ssh` 等兄弟目录。这是操作范围设置，不是同一个桌面用户之下的额外安全隔离。
 

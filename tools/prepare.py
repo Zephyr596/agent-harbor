@@ -13,14 +13,11 @@ def read_env(p):
         k,v=line.split('=',1)
         if not re.fullmatch(r'[A-Z][A-Z0-9_]*',k):raise ValueError('Invalid environment key')
         if len(v)>1 and v[0]==v[-1] and v[0] in '\"\'':v=v[1:-1]
+        if k in result:raise ValueError('Duplicate environment key')
         result[k]=v
     return result
 
-def main():
-    a=argparse.ArgumentParser(description=__doc__)
-    a.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1])
-    a.add_argument('--config-only',action='store_true',help='Render proxy configuration without seeding a new home')
-    args=a.parse_args();root=args.root.resolve();env=read_env(root/'.env')
+def render(root,env):
     ip=str(ipaddress.IPv4Address(env['EGRESS_SERVER_IP']))
     if not 1<=int(env['EGRESS_SERVER_PORT'])<=65535:raise ValueError('Invalid TCP port')
     if env.get('SS_METHOD')!='2022-blake3-aes-128-gcm':raise ValueError('This recipe expects the recorded Shadowsocks-2022 method')
@@ -37,20 +34,32 @@ def main():
     if uid<=0 or gid<=0:raise ValueError('Desktop UID/GID must be non-root')
     for key in ['WEBTOP_IMAGE','SINGBOX_IMAGE','FIREWALL_BASE_IMAGE']:
         if not re.search(r'@sha256:[0-9a-f]{64}$',env[key]):raise ValueError(key+' must be digest-pinned')
-    data=root/'webtop-data'
-    if not args.config_only and data.exists() and any(data.iterdir()):
-        raise ValueError('webtop-data is not empty; refusing to overwrite an existing desktop. Use --config-only only for a deliberate proxy edit.')
     cfg=json.loads((root/'config/sing-box.template.json').read_text())
     outbound=cfg['outbounds'][0]
     outbound.update(server=ip,server_port=int(env['EGRESS_SERVER_PORT']),method=env['SS_METHOD'],password=env['SS_PASSWORD'])
     cfg['dns']['servers'][0].update(server=dns_ip,server_port=dns_port)
-    target=root/'config/sing-box.json'
+    return json.dumps(cfg,indent=2)+'\n'
+
+def prepare(root,config_only=False,data=None,target=None):
+    env=read_env(root/'.env')
+    rendered=render(root,env)
+    uid,gid=int(env['SANDBOX_UID']),int(env['SANDBOX_GID'])
+    file_root=Path(env.get('FILE_MANAGER_PATH','/config/projects'))
+    data=data or root/'webtop-data'
+    if not config_only and data.exists() and any(data.iterdir()):
+        raise ValueError('webtop-data is not empty; refusing to overwrite an existing desktop. Use --config-only only for a deliberate proxy edit.')
+    target=target or root/'config/sing-box.json'
     # Keep the inode stable when this file is already bind-mounted.
-    target.parent.mkdir(exist_ok=True);target.write_text(json.dumps(cfg,indent=2)+'\n');target.chmod(0o600)
+    target.parent.mkdir(exist_ok=True)
+    with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_NOFOLLOW,0o600),'w') as output:
+        os.fchmod(output.fileno(),0o600)
+        output.truncate(0)
+        output.write(rendered)
     (root/'.env').chmod(0o600)
-    if not args.config_only:
+    if not config_only:
         data.mkdir(mode=0o700,exist_ok=True)
         shutil.copytree(root/'seed/home',data,dirs_exist_ok=True)
+        (data/'.cache').mkdir(mode=0o700,exist_ok=True)
         downloads = file_root / 'Downloads'
         (data / downloads.relative_to('/config')).mkdir(mode=0o700, parents=True, exist_ok=True)
         # Both native save dialogs and Chromium can discover the XDG Downloads location.
@@ -79,6 +88,13 @@ def main():
                 for name in files:os.chown(Path(parent)/name,uid,gid)
         elif os.getuid()!=uid:
             print('Before startup, set webtop-data ownership to UID %d GID %d.'%(uid,gid))
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--config-only',action='store_true',help='Render proxy configuration without seeding a new home')
+    args=parser.parse_args()
+    prepare(args.root.resolve(),args.config_only)
     print('Prepared configuration. No services were started; no secret values were printed.')
 
 if __name__=='__main__':main()

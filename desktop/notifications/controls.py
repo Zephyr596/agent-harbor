@@ -4,17 +4,55 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import time
 
-ACTIONS = {'open-browser', 'open-claude', 'open-terminal', 'workspace-browser',
+ACTIONS = {'open-browser', 'open-claude', 'open-terminal', 'workspace-browser', 'connect-links', 'disconnect-links',
            'workspace-claude', 'install-chrome', 'install-claude', 'setup-keyring',
            'update-claude', 'update-claude-code'}
 HOME = Path('/config')
 STATE = HOME / '.local/state/sandbox-controls'
 LIB = HOME / '.local/lib/sandbox'
 APP_CLASSES = {'chrome': 'Google-chrome', 'claude': 'com.anthropic.Claude'}
+FAILURE_REASONS = ('preflight', 'package', 'keyring_input', 'keyring_start', 'container', 'process',
+                   'cancelled', 'launcher', 'unknown')
+CHROME_FIRST_RUN = object()
+
+
+def native_apps():
+    return os.environ.get('HARBOR_NATIVE_APPS') == 'arm64'
+
+
+def panel_request(action):
+    if not native_apps() or action not in ('status', 'chrome', 'claude', 'links', 'disconnect'):
+        raise ValueError('不支持的原生操作。')
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as client:
+            client.settimeout(2)
+            client.connect('/run/harbor-panel/launch.sock')
+            client.sendall(action.encode('ascii'))
+            return client.recv(512)
+    except OSError:
+        return b''
+
+
+def panel_status():
+    try:
+        value = json.loads(panel_request('status'))
+        if (isinstance(value, dict) and type(value['persistent']) is bool
+                and value['links'] in ('disabled', 'idle', 'connecting', 'active', 'failed')
+                and all(isinstance(value[key], list) and all(app in APP_CLASSES for app in value[key])
+                        for key in ('active', 'failed'))):
+            result = {key: value[key] for key in ('persistent', 'active', 'failed', 'links')}
+            failures = value.get('failures')
+            if isinstance(failures, dict):
+                result['failures'] = {app: failures[app] for app in value['failed'] if failures.get(app) in FAILURE_REASONS}
+            return result
+    except (KeyError, TypeError, ValueError):
+        pass
+    return None
 
 
 def desktop_env():
@@ -39,6 +77,8 @@ def desktop_env():
 
 def classes(node):
     result = {node.get('window_properties', {}).get('class')} if node.get('window') else set()
+    if node.get('window') and node.get('name') == 'Google Chrome and ChromeOS Additional Terms of Service':
+        result.add(CHROME_FIRST_RUN)
     for child in node.get('nodes', []) + node.get('floating_nodes', []):
         result.update(classes(child))
     return result
@@ -115,6 +155,7 @@ def status():
         recovery = name == 'claude' and (HOME / '.local/state/sandbox-apps/claude.updating').exists()
         apps[name] = {'installed': bool(installed), 'present': root.exists(), 'recovery': recovery,
                       'running': APP_CLASSES[name] in windows, 'version': version}
+    apps['chrome']['first_run'] = CHROME_FIRST_RUN in windows
     root = HOME / 'proot-apps/ghcr.io_linuxserver_proot-apps_claude'
     try:
         target = json.loads((HOME / '.local/share/sandbox/claude-update.lock.json').read_text())['version']
@@ -136,6 +177,7 @@ def status():
     except OSError:
         tail = ''
     return {'desktop_ready': ready, 'apps': apps, 'target_version': target,
+            'native': native_apps(), 'panel': panel_status() if native_apps() else None,
             'claude_code_version': claude_code_version(),
             'keyring': (root / 'usr/bin/gnome-keyring-daemon').exists(),
             'busy': active, 'job': job, 'log': tail}
@@ -164,9 +206,40 @@ def start(action):
 
 
 def perform(action):
+    if action in ('connect-links', 'disconnect-links'):
+        if not native_apps():
+            raise ValueError('仅支持原生应用。')
+        current = status()
+        panel = current['panel']
+        if not panel or panel['links'] == 'disabled':
+            raise ValueError('启动器未授权链接转发。')
+        if (action == 'connect-links') == (panel['links'] in ('connecting', 'active')):
+            raise ValueError('链接状态已变更，请刷新后检查。')
+        if action == 'connect-links' and (not current['desktop_ready'] or current['apps']['chrome']['first_run']
+                                          or not all(current['apps'][app]['running'] for app in APP_CLASSES)):
+            raise ValueError('请先确认两个应用窗口均已打开。')
+        if panel_request('links' if action == 'connect-links' else 'disconnect') != b'accepted':
+            raise ValueError('链接操作未确认，请先检查现有状态。')
+        return '已提交链接操作，请检查转发进程状态。'
+    if native_apps() and action in {'install-chrome', 'install-claude', 'setup-keyring', 'update-claude'}:
+        raise ValueError('ARM64 实验环境使用独立应用容器，不支持桌面内的 amd64 安装和更新。')
     if action in {'open-browser', 'open-claude'}:
         name = 'chrome' if action == 'open-browser' else 'claude'
         current = status()
+        if name == 'chrome' and current['apps']['chrome'].get('first_run'):
+            raise ValueError('请在桌面处理 Chrome 首次启动提示，不要重复启动。')
+        if native_apps():
+            if not current['apps'][name]['running']:
+                if not current.get('desktop_ready') or not current.get('panel'):
+                    raise ValueError('请先在客机连接原生启动器。')
+                result = panel_request(name)
+                if result == b'busy':
+                    raise ValueError('已有启动请求，请等待应用窗口或检查客机终端。')
+                if result != b'accepted':
+                    raise ValueError('启动请求未确认，请先核对状态，不会自动重试。')
+                return '已提交启动请求。请在 Mac 密码窗口或客机终端解锁钥匙串。' if name == 'claude' and current['panel']['persistent'] else '已提交启动请求，请等待应用窗口。'
+            i3('[class="^' + APP_CLASSES[name].replace('.', '[.]') + '$"] focus')
+            return
         if not current['apps'][name]['installed']:
             raise ValueError('请先完成应用安装；已有不完整目录需管理员检查。')
         if current['apps'][name]['recovery']:
@@ -248,8 +321,7 @@ if __name__ == '__main__':
         try:
             if os.geteuid() == 0:
                 raise ValueError('Run as the ordinary desktop user')
-            perform(action)
-            message = ('Claude Code 更新检查完成。下次启动时会使用当前安装版本。'
+            message = perform(action) or ('Claude Code 更新检查完成。下次启动时会使用当前安装版本。'
                        if action == 'update-claude-code' else '操作完成。打开应用后请检查界面。')
             job.update(state='succeeded', message=message)
         except Exception as error:

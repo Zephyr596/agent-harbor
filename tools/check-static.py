@@ -11,7 +11,7 @@ def main():
     names = [line.split('  ', 1)[1] for line in (root / 'checksums.sha256').read_text().splitlines()]
     for name in names:
         path = root / name
-        if path.suffix == '.py':
+        if path.suffix in ('.py', '.pyw'):
             ast.parse(path.read_text(), filename=name)
         elif path.suffix == '.json':
             json.loads(path.read_text())

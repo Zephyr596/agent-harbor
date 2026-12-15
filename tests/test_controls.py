@@ -1,6 +1,9 @@
 """Panel permission boundary, operation locks and conservative package preflight."""
 import asyncio
+import fcntl
+import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -25,6 +28,110 @@ def load(name, relative):
 CONTROLS = load('controls_tests', 'desktop/notifications/controls.py')
 UPDATE = load('update_tests', 'tools/update-claude.py')
 INSTALL = load('controls_install_tests', 'tools/install-controls.py')
+PROOT = load('proot_install_tests', 'tools/install-proot-app.py')
+with patch.dict(sys.modules, {'controls': CONTROLS}):
+    MANAGE = load('manage_tests', 'desktop/notifications/manage.py')
+
+
+class ApplicationCommands(unittest.TestCase):
+    def test_panel_failure_hints_only_accept_known_categories_for_failed_apps(self):
+        value = dict(persistent=True, links='disabled', active=[], failed=['claude'],
+                     failures={'chrome': 'package', 'claude': 'cancelled', 'other': 'private'})
+        with patch.object(CONTROLS, 'panel_request', return_value=json.dumps(value)):
+            self.assertEqual(CONTROLS.panel_status()['failures'], {'claude': 'cancelled'})
+        value['failures']['claude'] = 'private.example'
+        with patch.object(CONTROLS, 'panel_request', return_value=json.dumps(value)):
+            self.assertEqual(CONTROLS.panel_status()['failures'], {})
+
+    def test_both_desktop_entries_request_current_controls(self):
+        digest = hashlib.sha256((ROOT / 'desktop/notifications/controls.js').read_bytes()).hexdigest()[:16]
+        for entry in ('index-dashboard.html', 'index-web.html'):
+            self.assertIn(f'desktop-controls.js?v={digest}"', (ROOT / 'desktop/ime' / entry).read_text())
+
+    def test_panel_launch_and_consent_gates(self):
+        current = {'desktop_ready': True, 'panel': {'persistent': True, 'links': 'idle'},
+                   'apps': {'claude': {'running': False}, 'chrome': {'first_run': True, 'running': False}}}
+        with patch.dict(os.environ, {'HARBOR_NATIVE_APPS': 'arm64'}), patch.object(CONTROLS, 'status', return_value=current), \
+                patch.object(CONTROLS, 'panel_request', return_value=b'accepted') as request:
+            for action in ('connect-links', 'open-browser'):
+                with self.assertRaises(ValueError):
+                    CONTROLS.perform(action)
+            request.assert_not_called()
+            self.assertIn('客机终端', CONTROLS.perform('open-claude'))
+            request.assert_called_once_with('claude')
+            current['apps']['claude']['running'] = True
+            current['apps']['chrome'].update(first_run=False, running=True)
+            CONTROLS.perform('connect-links')
+            request.assert_called_with('links')
+            current['panel']['links'] = 'connecting'
+            with self.assertRaises(ValueError):
+                CONTROLS.perform('connect-links')
+            CONTROLS.perform('disconnect-links')
+            request.assert_called_with('disconnect')
+            current['panel']['links'] = 'disabled'
+            with self.assertRaises(ValueError):
+                CONTROLS.perform('connect-links')
+
+    def test_native_desktop_only_focuses_existing_app(self):
+        current = {'apps': {'claude': {'running': True, 'installed': False}}}
+        with patch.dict(os.environ, {'HARBOR_NATIVE_APPS': 'arm64'}), patch.object(CONTROLS, 'i3') as ipc, \
+                patch.object(CONTROLS, 'status', return_value=current), patch.object(subprocess, 'run') as run:
+            CONTROLS.perform('open-claude')
+            ipc.assert_called_once_with('[class="^com[.]anthropic[.]Claude$"] focus')
+            current['apps']['claude']['running'] = False
+            for action in ('open-claude', 'install-chrome', 'install-claude', 'setup-keyring', 'update-claude'):
+                with self.assertRaises(ValueError):
+                    CONTROLS.perform(action)
+            self.assertEqual(ipc.call_count, 1)
+            run.assert_not_called()
+
+    def test_first_run_is_not_a_browser_window(self):
+        prompt = {'window': 1, 'name': 'Google Chrome and ChromeOS Additional Terms of Service'}
+        detected = CONTROLS.classes({'floating_nodes': [prompt]})
+        self.assertIn(CONTROLS.CHROME_FIRST_RUN, detected)
+        self.assertNotIn(CONTROLS.APP_CLASSES['chrome'], detected)
+        self.assertNotIn(prompt['name'], detected)
+
+    def test_offline_chrome_stream(self):
+        spec = {'layer_size': 4, 'layer_digest': 'sha256:' + hashlib.sha256(b'good').hexdigest()}
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / 'layer'
+            PROOT.receive_chrome(io.BytesIO(b'good'), target, spec)
+            self.assertEqual(target.read_bytes(), b'good')
+            for content in (b'bad', b'good!', b'evil'):
+                target.unlink()
+                with self.assertRaises(ValueError):
+                    PROOT.receive_chrome(io.BytesIO(content), target, spec)
+
+    def test_cli_lock_integrity_and_recovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            state = home / 'state'
+            installer = home / 'installer'
+            installer.write_bytes(b'synthetic')
+            expected = {'installer': hashlib.sha256(installer.read_bytes()).hexdigest()}
+            app = {'recovery': True, 'running': False, 'installed': True, 'present': True}
+            status = {'desktop_ready': True, 'apps': {'claude': app}}
+            with patch.object(CONTROLS, 'HOME', home), patch.object(CONTROLS, 'STATE', state), \
+                    patch.object(CONTROLS, 'status', return_value=status), patch.object(CONTROLS, 'perform') as perform, \
+                    patch.object(CONTROLS, 'desktop_env', return_value={}), patch.object(os, 'geteuid', return_value=1000):
+                with self.assertRaises(ValueError):
+                    MANAGE.manage('update-claude', expected)
+                app['recovery'] = False
+                with (state / 'action.lock').open('a') as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    with self.assertRaises(BlockingIOError):
+                        MANAGE.manage('update-claude', expected)
+                with self.assertRaises(ValueError):
+                    MANAGE.manage('update-claude', {'installer': '0' * 64})
+                perform.assert_not_called()
+                MANAGE.manage('update-claude', expected)
+                perform.assert_called_once_with('update-claude')
+                self.assertEqual(json.loads((state / 'job.json').read_text())['state'], 'succeeded')
+                perform.side_effect = RuntimeError('failure')
+                with self.assertRaises(RuntimeError):
+                    MANAGE.manage('update-claude', expected)
+                self.assertEqual(json.loads((state / 'job.json').read_text())['state'], 'failed')
 
 
 class PackagePreflight(unittest.TestCase):

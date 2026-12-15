@@ -4,18 +4,36 @@
 No application account state is copied. Downloads are resumable; installation is
 staged and verified before replacing an application root.
 """
-import argparse,concurrent.futures,hashlib,json,os,shutil,subprocess,time
+import argparse,concurrent.futures,hashlib,json,os,shutil,subprocess,time,sys,tempfile
 import urllib.request
 from pathlib import Path
+
+def receive_chrome(stream, archive, spec):
+    remaining = spec['layer_size']
+    checksum = hashlib.sha256()
+    with archive.open('xb') as output:
+        while remaining:
+            block = stream.read(min(1024 * 1024, remaining))
+            if not block:
+                raise ValueError('Incomplete Chrome layer')
+            output.write(block)
+            checksum.update(block)
+            remaining -= len(block)
+    if stream.read(1) or 'sha256:' + checksum.hexdigest() != spec['layer_digest']:
+        raise ValueError('Invalid Chrome layer')
+
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('app',choices=['chrome','claude'])
     ap.add_argument('--workers',type=int,default=16)
     ap.add_argument('--replace',action='store_true',help='Back up an existing app root and replace it')
+    ap.add_argument('--offline-stdin',action='store_true',help='Receive the pinned Chrome layer without registry access')
     ap.add_argument('--check-source',action='store_true',help='Read registry metadata/range support only; do not write or install')
     ap.add_argument('--lock',type=Path,default=Path('/config/.local/share/sandbox/apps.lock.json'))
     args=ap.parse_args()
+    if os.uname().machine != 'x86_64':
+        raise SystemExit('The pinned PRoot packages require Linux amd64')
     if os.geteuid()==0:raise SystemExit('Run as the non-root desktop user abc')
     if not 1<=args.workers<=48:raise SystemExit('workers must be between 1 and 48')
     if not args.check_source and not Path('/config/.local/bin/proot').is_file():raise SystemExit('Wait for Webtop first-boot PRoot initialization')
@@ -26,7 +44,20 @@ def main():
     digest=spec['layer_digest'];assert digest.startswith('sha256:') and len(digest)==71
     root=Path('/config/proot-apps')/('ghcr.io_linuxserver_proot-apps_'+args.app)
     if not args.check_source and root.exists() and not args.replace:raise SystemExit('App root already exists; inspect it, or use --replace to preserve a backup')
+    if not args.check_source:
+        probe = subprocess.run(['/config/.local/bin/proot', '/bin/true'], stdin=subprocess.DEVNULL, timeout=10)
+        if probe.returncode:
+            raise SystemExit('PRoot cannot execute programs on this runtime; application installation stopped')
     cache=Path('/config/.cache/sandbox-apps')/(args.app+'-'+digest[7:19])
+    if args.offline_stdin:
+        if args.app != 'chrome' or args.check_source or args.replace:
+            ap.error('Offline input only supports fresh Chrome installation')
+        cache.mkdir(parents=True,exist_ok=True,mode=0o700)
+        with tempfile.TemporaryDirectory(dir=cache) as folder:
+            archive = Path(folder) / 'chrome.tar.gz'
+            receive_chrome(sys.stdin.buffer, archive, spec)
+            install(args, cache, root, archive, spec['layer_size'], digest)
+        return
     token=json.load(urllib.request.urlopen('https://ghcr.io/token?service=ghcr.io&scope=repository:linuxserver/proot-apps:pull',timeout=45))['token']
     url='https://ghcr.io/v2/linuxserver/proot-apps/blobs/'+digest
     def request(start,end):
@@ -74,6 +105,10 @@ def main():
                 for b in iter(lambda:f.read(1024*1024),b''):out.write(b);h.update(b)
     if archive.stat().st_size!=size or 'sha256:'+h.hexdigest()!=digest:
         raise RuntimeError('Layer checksum failed; nothing was installed')
+    install(args, cache, root, archive, size, digest)
+
+
+def install(args, cache, root, archive, size, digest):
     stage=cache/'rootfs-staging'
     if stage.exists():raise SystemExit('A previous staging directory exists. Inspect it before removing/retrying.')
     stage.mkdir();subprocess.run(['tar','--no-same-owner','-xzf',str(archive),'-C',str(stage)],check=True)

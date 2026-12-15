@@ -151,7 +151,7 @@ sudo docker compose ps
 sudo docker compose logs --tail=80 firewall singbox webtop
 ```
 
-firewall 先设置规则，singbox 等待 firewall 健康，Webtop 与二者共享网络命名空间。端口映射在 **firewall** 服务上，不要在 webtop 上再加一个 LAN 监听。
+firewall 先设置 IPv4 与 IPv6 默认拒绝策略，再装入 DNS 拒绝、回环、已建立连接和指定代理规则。启动脚本和健康检查均用 `sh /check.sh` 按顺序检查完整 OUTPUT 规则；额外放行、规则缺失或顺序不符均拒绝通过。Compose 启动时 singbox 和 Webtop 都等待 firewall 健康，再共享网络命名空间。端口映射在 **firewall** 服务上，不要在 webtop 上再加一个 LAN 监听。健康检查不会自动修复规则或停止运行中的桌面，也不能保证 Docker 守护进程重启时重放依赖顺序。
 
 基础镜像会在首次初始化时把 PRoot 管理工具复制到 `/config/.local/bin`。等待桌面初始化完成：
 
@@ -380,7 +380,9 @@ sudo docker compose up -d --build
 python3 tools/verify.py --static
 ```
 
-新主机全部部署完成后：
+在新主机启动后、配置私有入口前，使用 `sudo python3 tools/verify.py --local`。仅检查当前目录的部署、固定镜像、权限、网络命名空间、完整规则、代理配置、桌面初始化及回环 HTTPS，不访问外部检测站或 Tailscale。必须在目标部署目录运行，不能用另一份克隆检查同名容器。
+
+新主机全部部署完成并获准进行网络探测后：
 
 ```bash
 sudo python3 tools/verify.py

@@ -2,20 +2,54 @@
 """Validate rendered templates with Docker, synthetic inputs and no host services."""
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 
 from prepare import read_env
+from package_release import public_files
+
+
+def check_firewall(root, env):
+    name = 'harbor-firewall-test-' + uuid.uuid4().hex
+    tag = name + ':local'
+    subprocess.run(['docker', 'build', '--build-arg', 'BASE_IMAGE=' + env['FIREWALL_BASE_IMAGE'],
+                    '-t', tag, str(root / 'firewall')], check=True)
+    try:
+        subprocess.run([
+            'docker', 'run', '--name', name, '--network', 'none', '--cap-drop', 'ALL', '--cap-add', 'NET_ADMIN',
+            '--security-opt', 'no-new-privileges:true', '--read-only', '--tmpfs', '/run:rw,noexec,nosuid,nodev',
+            '-e', 'EGRESS_SERVER_IP=' + env['EGRESS_SERVER_IP'],
+            '-e', 'EGRESS_SERVER_PORT=' + env['EGRESS_SERVER_PORT'], '--entrypoint', 'sh', tag,
+            '-ec', '''
+            /start.sh &
+            firewall=$!
+            for attempt in 1 2 3 4 5; do
+                kill -0 "$firewall" || exit 1
+                if sh /check.sh; then break; fi
+                sleep 1
+            done
+            sh /check.sh
+            iptables -D OUTPUT -p udp --dport 53 -j REJECT
+            if sh /check.sh; then exit 1; fi
+            '''
+        ], check=True, timeout=60)
+    finally:
+        subprocess.run(['docker', 'rm', '-f', name], check=False, timeout=30)
+        subprocess.run(['docker', 'image', 'rm', tag], check=True)
 
 
 def main():
     source = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(prefix='agent-harbor-template-') as temp:
         root = Path(temp) / 'deployment'
-        shutil.copytree(source, root, ignore=shutil.ignore_patterns('.git', '__pycache__', 'webtop-data', '.env', 'sing-box.json'))
+        for name, data, mode in public_files(source):
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            target.chmod(mode)
         env_text = (root / '.env.example').read_text().replace('REPLACE_PROXY_IPV4', '192.0.2.10').replace(
             'REPLACE_WITH_16_BYTE_BASE64_KEY', 'AAAAAAAAAAAAAAAAAAAAAA==')
         (root / '.env').write_text(env_text)
@@ -25,6 +59,7 @@ def main():
                         str(root / 'compose.yaml'), '-f', str(root / 'compose.gpu.yaml'),
                         'config', '--quiet'], check=True)
         env = read_env(root / '.env')
+        check_firewall(root, env)
         server = json.loads((root / 'server/sing-box.shadowsocks.example.json').read_text())
         server['inbounds'][0]['password'] = 'AAAAAAAAAAAAAAAAAAAAAA=='
         server_path = root / 'server.validation.json'
@@ -38,7 +73,7 @@ def main():
                 '--mount', 'type=bind,src=' + str(path) + ',dst=/config.json,readonly',
                 env['SINGBOX_IMAGE'], '-c', '/config.json', 'check',
             ], check=True)
-        print('Compose and sing-box client/server template syntax passed')
+        print('Compose, isolated firewall and sing-box client/server template checks passed')
 
 
 if __name__ == '__main__':

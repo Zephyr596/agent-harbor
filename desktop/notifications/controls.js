@@ -49,6 +49,10 @@
       </div></div>
       <div class="harbor-row"><button type="button" class="harbor-action" data-action="open-terminal" disabled>终端</button><button type="button" class="harbor-action" data-action="workspace-browser" disabled>工作区 1</button><button type="button" class="harbor-action" data-action="workspace-claude" disabled>工作区 2</button></div>
       <p class="harbor-note" data-target></p>
+      <div data-links hidden><p class="harbor-note" data-link-status></p><div class="harbor-row">
+        <button type="button" class="harbor-action" data-action="connect-links" disabled>启动链接转发</button>
+        <button type="button" class="harbor-action" data-action="disconnect-links" disabled>停止链接转发</button>
+      </div></div>
       <div class="harbor-confirm" hidden><p></p><div class="harbor-row"><button type="button" class="harbor-action harbor-primary" data-confirm>确认继续</button><button type="button" class="harbor-action" data-cancel>取消</button></div></div>
       <p class="harbor-message" role="status" aria-live="polite">正在连接…</p>
       <details><summary>操作日志</summary><pre data-log></pre></details>
@@ -68,6 +72,17 @@
     $('.harbor-chevron').textContent = value ? '+' : '−';
     try { localStorage.setItem(key, String(value)); } catch { /* Optional preference. */ }
   }
+  const failureHints = new Map([
+    ['preflight', '启动准备失败，请刷新管理窗口并核验本机隔离'],
+    ['package', '安装包校验或解包失败，请检查离线包和磁盘空间'],
+    ['keyring_input', '钥匙串输入或资料检查失败，请保留原资料'],
+    ['keyring_start', '请核对钥匙串密码和应用启动情况，不要重置资料'],
+    ['container', '请检查应用容器与可执行文件'],
+    ['process', '应用会话异常结束，原因尚未确认'],
+    ['cancelled', '已取消或无法安全输入，请重新发起启动'],
+    ['launcher', '启动器无法创建进程，请检查客机资源']
+  ]);
+
   function render() {
     const busy = sending || !state || state.busy;
     for (const button of buttons) button.disabled = busy || !state?.desktop_ready;
@@ -79,29 +94,62 @@
         : app.present ? '安装未完成，请查看日志或联系管理员' : '尚未安装 · 点击下方按钮开始';
       const open = $(`[data-action="${name === 'chrome' ? 'open-browser' : 'open-claude'}"]`);
       const install = $(`[data-action="install-${name}"]`);
+      if (state.native) {
+        const active = state.panel?.active.includes(name);
+        const failed = state.panel?.failed.includes(name);
+        const unlock = name === 'claude' && state.panel?.persistent;
+        install.hidden = true;
+        open.hidden = false;
+        open.disabled = busy || !state.desktop_ready || app.first_run || (!app.running && (!state.panel || active));
+        $(`[data-status="${name}"]`).textContent = app.first_run ? '请在桌面查看 Chrome 首次启动条款'
+          : app.running ? '已打开 · 点击切换到窗口'
+          : active ? (unlock ? '启动中 · 请在 Mac 密码窗口或启动终端解锁钥匙串' : '正在启动…')
+          : failed ? `上次启动 · ${failureHints.get(state.panel.failures?.[name]) || '未完成，请刷新管理窗口核对状态'}`
+          : !state.panel ? '请先在客机连接原生启动器'
+          : state.panel.persistent ? '保留资料' : '临时会话 · 退出后丢弃资料';
+        continue;
+      }
       open.hidden = !app.installed; install.hidden = app.installed;
       open.disabled = busy || !state.desktop_ready || app.recovery;
       if (app.recovery) $(`[data-status="${name}"]`).textContent = '更新未完成，请查看日志和备份后恢复';
       install.disabled = busy || !state.desktop_ready || app.present;
     }
     const claude = state.apps.claude;
+    const links = state.panel?.links;
+    $('[data-links]').hidden = !state.native || !links || links === 'disabled';
+    $('[data-link-status]').textContent = links === 'active' ? '链接通道已连接 · 不表示授权成功'
+      : links === 'connecting' ? '正在核验应用和连接两端，请稍候'
+      : links === 'failed' ? '通道未就绪，请检查两个应用窗口，勿重复提交链接' : '实验性链接转发 · 仅用于合成数据';
+    const connect = $('[data-action="connect-links"]');
+    const disconnect = $('[data-action="disconnect-links"]');
+    const started = links === 'active' || links === 'connecting';
+    connect.hidden = started;
+    disconnect.hidden = !started;
+    connect.disabled = busy || !state.desktop_ready || !claude.running || !state.apps.chrome.running
+      || state.apps.chrome.first_run || state.panel?.active.length !== 2;
+    disconnect.disabled = busy || !started;
+    $('.harbor-body details:last-child').hidden = !!state.native;
     const codeVersion = state.claude_code_version;
     $('[data-claude-code]').hidden = !codeVersion;
     $('[data-status="claude-code"]').textContent = codeVersion ? `已安装 · ${codeVersion}` : '';
     $('[data-action="update-claude-code"]').disabled = busy || !state.desktop_ready || !codeVersion;
     const update = $('[data-action="update-claude"]');
-    update.hidden = !claude.installed;
+    update.hidden = state.native || !claude.installed;
     update.disabled = busy || !state.desktop_ready || claude.running || claude.recovery || !state.target_version || claude.version === state.target_version;
     const atTarget = state.target_version && claude.version === state.target_version;
     update.title = atTarget ? '已达到配置的版本' : claude.running ? '请先正常退出 Claude Desktop' : '更新到仓库验证版本';
     const keyring = $('[data-action="setup-keyring"]');
-    keyring.hidden = !claude.installed || state.keyring;
+    keyring.hidden = state.native || !claude.installed || state.keyring;
     keyring.disabled = busy || claude.running || claude.recovery || !state.desktop_ready;
-    $('[data-target]').textContent = atTarget ? `Claude Desktop 已达到配置的版本 ${state.target_version}。`
+    $('[data-target]').textContent = state.native ? '原生应用由客机启动器管理。请勿在网页输入钥匙串密码。'
+      : atTarget ? `Claude Desktop 已达到配置的版本 ${state.target_version}。`
       : claude.running ? '更新前请先正常退出 Claude Desktop。'
       : `Claude Desktop 更新目标：${state.target_version || '未配置'}（仓库验证版本）`;
     $('[data-log]').textContent = state.log || '还没有操作记录。';
-    if (!pending) message.textContent = state.busy ? '操作正在执行，可收起面板或刷新页面。' : state.job?.message || (state.desktop_ready ? '桌面已连接，选择一个操作开始。' : '桌面尚未就绪，稍后自动重试。');
+    const submitted = state.native && state.job?.state === 'succeeded'
+      && ['open-browser', 'open-claude', 'connect-links', 'disconnect-links'].includes(state.job.action);
+    if (!pending) message.textContent = state.busy ? '操作正在执行，可收起面板或刷新页面。'
+      : submitted ? '' : state.job?.message || (state.desktop_ready ? '桌面已连接，选择一个操作开始。' : '桌面尚未就绪，稍后自动重试。');
     $('[data-confirm]').disabled = busy || !state.desktop_ready;
   }
   async function refresh() {
@@ -114,7 +162,8 @@
       state = null; render();
       message.textContent = error.message || '暂时无法连接，正在重试。';
     }
-    timer = setTimeout(refresh, state?.busy ? 2000 : 10000);
+    const starting = state?.panel?.active.some(name => !state.apps[name].running && !state.apps[name].first_run);
+    timer = setTimeout(refresh, state?.busy || starting ? 2000 : 10000);
   }
   async function send(action) {
     sending = true; pending = null; confirmation.hidden = true; render();

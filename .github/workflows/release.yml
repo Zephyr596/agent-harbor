@@ -1,0 +1,87 @@
+name: Draft alpha release
+
+on:
+  push:
+    tags: ['v*.*.*-alpha*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: make check
+      - run: python3 tools/check-templates.py
+      - name: Build and test extracted bundle
+        run: |
+          python3 tools/package_release.py "$GITHUB_REF_NAME" "$RUNNER_TEMP/release"
+          python3 tools/package_release.py "$GITHUB_REF_NAME" "$RUNNER_TEMP/release" --windows-zip
+          cd "$RUNNER_TEMP/release"
+          sha256sum --check *.sha256
+          tar -xzf "agent-harbor-$GITHUB_REF_NAME.tar.gz" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/agent-harbor-$GITHUB_REF_NAME"
+          ./harbor doctor --static --json
+          make check-source
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+  windows-source:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify and extract Windows source ZIP
+        shell: pwsh
+        run: |
+          $prefix = "agent-harbor-$env:GITHUB_REF_NAME"
+          $archive = "$prefix-windows.zip"
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          if ((Get-Content -Raw -LiteralPath "$archive.sha256").Trim() -cne "$hash  $archive") { throw 'ZIP checksum mismatch' }
+          Expand-Archive -LiteralPath $archive -DestinationPath source
+          Set-Location "source/$prefix"
+          python -B -c "from tools.package_release import ROOT, public_files; print(len(list(public_files(ROOT))))"
+      - name: Check extracted Windows launcher
+        working-directory: source/agent-harbor-${{ github.ref_name }}
+        shell: cmd
+        run: call Harbor.cmd --check
+      - name: Check extracted Windows preparation tools
+        working-directory: source/agent-harbor-${{ github.ref_name }}
+        run: python -B -m unittest discover -s tests -p test_bundle_check.py -v
+      - name: Check extracted window and diagnostics
+        working-directory: source/agent-harbor-${{ github.ref_name }}
+        run: python -B -m unittest discover -s tests -p test_windows_workspace.py -v
+  draft:
+    needs: [build, windows-source]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Create unpublished prerelease draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check *.sha256
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --draft --prerelease --generate-notes --title "Agent Harbor $GITHUB_REF_NAME" \
+            --notes 'Experimental CPU templates only. Review docs/RELEASE.md and validation/CLEAN-HOST.md before publishing. Back up private data before upgrading.' \
+            *.tar.gz *.zip *.sha256

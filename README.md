@@ -1,12 +1,34 @@
 # Agent Harbor
 
-可持久运行、可由其他 agent 复刻的远程桌面沙箱。基于 **Ubuntu + Docker Webtop / i3 + sing-box**，通过 **Tailscale Serve** 或 **Mac 持久 SSH 转发**访问。
+给自己搭一台通过浏览器使用的开源 AI 工作站。把文件上传到桌面，用工作空间内的 Chrome 完成邮箱验证，再使用可选的 Claude 工具。应用通过你配置的独立代理联网，不提供账号、订阅或代理服务。
+
+[English](README.en.md) · [安装指南](docs/INSTALL.md) · [让 Agent 协助安装](AGENT-USE.md) · [支持范围](docs/PRODUCT.md) · [常见问题](docs/TROUBLESHOOTING.md) · [安全边界](docs/SECURITY.md)
+
+## 首次使用
+
+从[可信源码包](docs/RELEASE.md)或仓库开始，按设备选择入口。**本机试用不需要远程服务器或内网穿透。**
+
+| 设备 | 从哪里开始 | 当前范围 |
+| --- | --- | --- |
+| [Apple Silicon Mac](docs/NATIVE-ARM64.md#mac-本机入口) | 双击 `mac/Harbor.command`，按提示准备依赖、离线包和独立出口 | 本机实验版，专用 Linux 客机内运行桌面；[尚未验收真实登录](validation/APPLE-SILICON.md) |
+| [Windows x64](docs/WINDOWS.md) | 双击 `Harbor.cmd`，需带 Tk 的 64 位 Python 3.10+ | 专用 WSL 实验环境：临时预览、离线工作区或[独立出口与内部 Chrome 实验](docs/WINDOWS.md#联网工作区实验)。未实机验收，请勿登录 |
+| [Ubuntu 24.04 x86_64](docs/INSTALL.md) | 在独立主机执行 `./harbor doctor` | CPU 新装模板，适合需要常驻或跨设备访问的用户 |
+
+首次本机试用也可先让 Agent 做[只读预检](AGENT-USE.md#本机首次预检)：自动选择架构，检查源码清单、依赖和离线包缺项，不启动客机或下载文件。
+
+### 进阶：在独立 Ubuntu 主机部署
+
+1. 准备 Docker Compose、Python 3 和自己的兼容代理。仅使用 SSH 隧道时无需 Tailscale。这条路线中 Mac 是操作端，不是安装目标。
+2. [获取仓库并运行安装向导](docs/INSTALL.md)。在目标主机上执行 `./harbor doctor` 预检，再执行 `./harbor install`。镜像仓库不可达时可选[离线镜像安装](docs/INSTALL.md#离线镜像安装)。只用于新建 CPU 部署，不自动接管旧桌面。
+3. 配置私有访问，在工作空间内[安装并打开 Chrome](docs/INSTALL.md#应用管理)，由用户完成邮箱验证和应用登录。按[文件指南](docs/FILES-NOTIFICATIONS.md)上传测试资料，重新连接确认可见。
 
 出口服务器、DNS 上游与时区由部署参数决定。东京是最初运行实例和一个可选预设，不是方案依赖。首版支持 Shadowsocks-2022 / IPv4 TCP 后端；其他代理类型尚未实现。
 
 **状态：实验性复刻基线。** 已有运行实例和隔离启动验证，尚未完成第二台空白机器的全流程重放。Chrome / Electron 的 `--no-sandbox` 仍是已知缺口，不能把它当成完整的浏览器进程沙箱或多租户系统。
 
-[完整复刻指南](docs/REPRODUCE.md) · [验证记录](validation/DELIVERY-VALIDATION.md) · [后续路线图](docs/ROADMAP.md) · [贡献](CONTRIBUTING.md)
+[完整复刻指南](docs/REPRODUCE.md) · [验证记录](validation/DELIVERY-VALIDATION.md) · [架构铁律](docs/ARCHITECTURE.md) · [后续路线图](docs/ROADMAP.md) · [贡献](CONTRIBUTING.md)
+
+[应用管理](docs/INSTALL.md#应用管理) · [离线备份与恢复](docs/BACKUP.md) · [宿主机任务接口](docs/CONTROL.md) · [实验版交付流程](docs/RELEASE.md)
 
 ## 桌面操作预览
 
@@ -80,9 +102,9 @@ sudo docker exec -u abc -i sandbox-webtop /bin/bash -s < tools/install-secret-se
 - **Mac 长文本粘贴**。Selkies 从 Chrome 的原生粘贴事件取内容，传输完成后才触发远端粘贴。浏览器菜单或剪贴板历史工具发出的原生粘贴也可走这条路径。测试覆盖缺少按键事件、连续粘贴和跨分片的 UTF-8 长文本。见 [剪贴板回归测试](tests/clipboard-paste.test.cjs)。
 - **验收范围**。源机已验证新版正常启动、原账号继续登录和历史会话可见。完整宿主重启后的钥匙串解锁仍待验收。Cowork 在 Linux 上另需 QEMU 和 KVM，本方案尚未验收这条路径。Claude 的 Computer Use 和语音听写以官方 Linux beta 支持范围为准。见 [Cowork 要求](https://code.claude.com/docs/en/desktop-linux#cowork-requirements)和 [Linux beta 功能范围](https://code.claude.com/docs/en/desktop-linux#whats-not-in-the-linux-beta-yet)。
 
-## 从这里开始
+## 手动配置（进阶，替代安装向导）
 
-目标平台：Ubuntu 24.04 / x86_64；Mac 为已验证的操作端。需要 Docker Compose、Python 3、Tailscale，以及自己的兼容代理服务器。
+目标平台：Ubuntu 24.04 / x86_64；Mac 为已验证的操作端。需要 Docker Compose、Python 3 和自己的兼容代理服务器。使用 Serve 时另需 Tailscale。
 
 ```bash
 git clone https://github.com/Zephyr596/agent-harbor.git

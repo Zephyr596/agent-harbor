@@ -8,6 +8,21 @@ permissions:
   contents: read
 
 jobs:
+  portable-bundle:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/probe_host.py
+      - name: Check double-click launcher without entering WSL
+        shell: cmd
+        run: call Harbor.cmd --check
+      - run: python -m unittest discover -s tests -p test_bundle_check.py -v
+      - run: python -m unittest discover -s tests -p test_windows_workspace.py -v
   check:
     runs-on: ubuntu-latest
     steps:

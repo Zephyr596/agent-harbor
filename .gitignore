@@ -1,6 +1,8 @@
 .env
+/.harbor/
 config/sing-box.json
 webtop-data/
+/native-data/
 *.tar
 *.tar.gz
 *.log

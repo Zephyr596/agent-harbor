@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Agent Harbor Claude callback
+NoDisplay=true
+Exec=/usr/bin/xdg-open %u
+MimeType=x-scheme-handler/claude;

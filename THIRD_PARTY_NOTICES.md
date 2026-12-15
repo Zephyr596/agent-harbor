@@ -1,5 +1,18 @@
 # Third-party code and provenance
 
+`keyring-arm64.lock.json` records Ubuntu Resolute GNOME Keyring, GCR and libsecret
+packages downloaded separately from the Ubuntu Ports archive. Package hashes
+were taken from the ARM64 main and universe indexes checked against the signed
+Ubuntu archive InRelease file. Their original licenses and copyright notices
+remain in the DEBs under `usr/share/doc`; this repository ships no such binaries.
+
+`policies/native-app-arm64.json` is adapted from the resolved Docker Engine
+29.5.2 ARM64 default seccomp profile with all capabilities dropped (Moby,
+Apache-2.0, see `licenses/Apache-2.0-LICENSE`). The experimental application
+profile removes process tracing and cross-process memory calls, adds restricted
+namespace creation rules and permits chroot. It is not a desktop default.
+Upstream: https://github.com/moby/profiles/tree/main/seccomp
+
 The `desktop/ime/` files contain modified Selkies frontend/backend code. The Python
 file retains its Mozilla Public License 2.0 notice and incorporated Apache 2.0
 notice. The Selkies license is included in `licenses/Selkies-LICENSE`; the incorporated Apache text is included in `licenses/Apache-2.0-LICENSE`.
