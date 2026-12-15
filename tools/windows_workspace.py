@@ -26,6 +26,7 @@ import offline
 import probe_host
 import wsl_guest_probe
 import wsl_image
+import wsl_prepare
 
 DISTRO = 'AgentHarbor-Lab'
 GUEST = Path(__file__).with_name('wsl_guest_probe.py')
@@ -636,7 +637,7 @@ def container_trial(files, firewall=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('action', choices=('status', 'probe', 'engine', 'recovery', 'verify', 'download', 'trial', 'loopback',
-                                           'container', 'firewall', 'egress-lab', 'desktop', 'create', 'resume', 'import-guest'))
+                                           'container', 'firewall', 'egress-lab', 'desktop', 'create', 'resume', 'import-guest', 'prepare-guest'))
     browser = parser.add_mutually_exclusive_group()
     browser.add_argument('--preview', action='store_true')
     browser.add_argument('--interaction', action='store_true')
@@ -661,6 +662,12 @@ def main():
         if not args.image or not args.sha256 or not args.folder:
             parser.error('import-guest requires --image, --sha256 and --folder')
         report = import_guest(args.image, args.sha256, args.folder)
+        print(json.dumps(report))
+        return int(not report['ok'])
+    if args.action == 'prepare-guest':
+        if not args.folder:
+            parser.error('prepare-guest requires --folder')
+        report = wsl_prepare.prepare_guest(args.folder)
         print(json.dumps(report))
         return int(not report['ok'])
     if args.image is not None or args.sha256 is not None:

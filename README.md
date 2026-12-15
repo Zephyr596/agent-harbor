@@ -1,8 +1,16 @@
 # Agent Harbor
 
-给自己搭一台通过浏览器使用的开源 AI 工作站。把文件上传到桌面，用工作空间内的 Chrome 完成邮箱验证，再使用可选的 Claude 工具。应用通过你配置的独立代理联网，不提供账号、订阅或代理服务。
+**轻量、独立、持久化的开源 AI 工作空间。** 在自己的电脑上，通过浏览器使用隔离的 AI 工作环境，无需掌握 Docker、Linux 或服务器运维。
 
-[English](README.en.md) · [安装指南](docs/INSTALL.md) · [让 Agent 协助安装](AGENT-USE.md) · [支持范围](docs/PRODUCT.md) · [常见问题](docs/TROUBLESHOOTING.md) · [安全边界](docs/SECURITY.md)
+- **本机优先**：Mac、Windows 双击启动器即可；服务器部署是进阶选项。
+- **独立网络**：应用只经你自己的代理出网，失败即阻断，不回退直连。
+- **完整图形环境**：浏览器里的 Linux 桌面，自带独立 Chrome，可完成邮箱验证与 Agent 登录。
+- **持久化**：关掉网页不停止任务；账号状态、文件和配置都保留。
+- **Agent Native**：没有项目背景的 Agent 也能按公开文档完成部署、诊断与恢复。
+
+不提供账号、订阅或代理服务。
+
+[项目主页](https://zephyr596.github.io/agent-harbor/) · [产品定义](docs/PRODUCT.md) · [验收指南](docs/ACCEPTANCE.md) · [English](README.en.md) · [安装指南](docs/INSTALL.md) · [让 Agent 协助安装](AGENT-USE.md) · [常见问题](docs/TROUBLESHOOTING.md) · [安全边界](docs/SECURITY.md)
 
 ## 首次使用
 
@@ -11,7 +19,7 @@
 | 设备 | 从哪里开始 | 当前范围 |
 | --- | --- | --- |
 | [Apple Silicon Mac](docs/NATIVE-ARM64.md#mac-本机入口) | 双击 `mac/Harbor.command`，按提示准备依赖、离线包和独立出口 | 本机实验版，专用 Linux 客机内运行桌面；[尚未验收真实登录](validation/APPLE-SILICON.md) |
-| [Windows x64](docs/WINDOWS.md) | 双击 `Harbor.cmd`，需带 Tk 的 64 位 Python 3.10+ | 专用 WSL 实验环境：临时预览、离线工作区或[独立出口与内部 Chrome 实验](docs/WINDOWS.md#联网工作区实验)。未实机验收，请勿登录 |
+| [Windows x64](docs/WINDOWS.md) | 双击 `Harbor.cmd`，需带 Tk 的 64 位 Python 3.10+ 与已启用的 WSL 2 | 启动器可[一键准备专用 WSL 环境](docs/WINDOWS.md#准备专用环境)，再新建离线或[联网工作区](docs/WINDOWS.md#联网工作区实验)。未实机验收，请用测试账号 |
 | [Ubuntu 24.04 x86_64](docs/INSTALL.md) | 在独立主机执行 `./harbor doctor` | CPU 新装模板，适合需要常驻或跨设备访问的用户 |
 
 首次本机试用也可先让 Agent 做[只读预检](AGENT-USE.md#本机首次预检)：自动选择架构，检查源码清单、依赖和离线包缺项，不启动客机或下载文件。

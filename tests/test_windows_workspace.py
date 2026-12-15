@@ -1229,7 +1229,7 @@ class WindowsWorkspace(unittest.TestCase):
             self.assertEqual(hashlib.sha256(image.read_bytes()).hexdigest(), digest)
 
     def test_cli_requires_consent_before_effects(self):
-        for action in ('import-guest', 'probe', 'engine', 'download', 'trial', 'loopback', 'container', 'firewall', 'egress-lab', 'desktop', 'create', 'resume'):
+        for action in ('import-guest', 'prepare-guest', 'probe', 'engine', 'download', 'trial', 'loopback', 'container', 'firewall', 'egress-lab', 'desktop', 'create', 'resume'):
             with patch.object(sys, 'argv', ['windows_workspace.py', action]), patch.object(sys, 'stderr'), \
                     patch.object(subprocess, 'run') as run, self.assertRaises(SystemExit) as error:
                 windows.main()
@@ -1252,4 +1252,4 @@ class WindowsWorkspace(unittest.TestCase):
             receipt = dict(desktop=True, cleaned=True, chrome=state)
             self.assertIn(label, dashboard['summary']({'ok': True, 'desktop_trial': receipt}))
         if sys.platform == 'win32':
-            self.assertEqual(dashboard['run'](smoke=True), 20)
+            self.assertEqual(dashboard['run'](smoke=True), 21)

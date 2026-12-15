@@ -1,9 +1,13 @@
 # Agent Harbor
 
-> Experimental single-user browser workspace. Default Ubuntu deployment or opt-in local Apple Silicon experiment.
+> Lightweight, independent, persistent open-source AI workspace used through the browser. Local Mac/Windows first; Ubuntu server is advanced. Bring-your-own proxy, fail-closed egress.
+
+## Product
+- [Product definition](docs/PRODUCT.md): positioning, principles, capabilities and boundaries
+- [Acceptance guide](docs/ACCEPTANCE.md): per-platform acceptance steps and record template
 
 ## Deployment
-- [Windows experiment](docs/WINDOWS.md): Harbor.cmd, offline bundles, dedicated WSL diagnostics and opt-in workspace sessions; not yet hardware-validated
+- [Windows experiment](docs/WINDOWS.md): Harbor.cmd, offline bundles, dedicated WSL guest preparation (prepare-guest), diagnostics and opt-in workspace sessions; not yet hardware-validated
 - [Mac experiment](docs/NATIVE-ARM64.md): dedicated ARM64 guest, local dashboard and redacted diagnostics
 - [Architecture constraints](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md): browser workspace, internal Chrome and isolation requirements
 - [Resource measurements](validation/RESOURCES.md): scope and limitations of container and host samples

@@ -35,7 +35,13 @@ ERRORS = {
     'egress_lab_unconfirmed': '未确认出口演练或清理完成。请核对专用引擎、磁盘空间和任务状态，不要自动重试或批量删除。',
     'architecture': '目录里已有其他架构的文件，请为 amd64 选择单独的目录。',
     'requires_windows_x64': '客机检查仅适用于 Windows x64。', 'wsl_missing': '未找到系统 WSL 工具。',
-    'dedicated_guest_missing': '未找到唯一的 AgentHarbor-Lab。可先准备离线包。桌面需要独立的 WSL 2 Ubuntu 24.04 x64，见 docs/WINDOWS.md。请勿改名接管日常环境。',
+    'dedicated_guest_missing': '未找到唯一的 AgentHarbor-Lab。请在「工作区」页选择「准备专用环境」，或见 docs/WINDOWS.md。请勿改名接管日常环境。',
+    'distro_exists': '已有 AgentHarbor-Lab，未改动。请用「查看实验环境状态」检查它，不要重复准备。',
+    'import_directory': '请选择项目外、本机固定磁盘上的空闲目录，且其中没有 AgentHarbor-Lab 子目录。',
+    'import_space': '目录所在磁盘可用空间不足 16 GiB，未下载或注册。',
+    'image_unconfirmed': 'Ubuntu 镜像大小或 SHA-256 与固定值不符，已丢弃，未注册。请检查网络或代理是否篡改下载。',
+    'import_unconfirmed': '未确认注册结果。请在 PowerShell 用 wsl --list --verbose 核对，不要重复准备。',
+    'provision_failed': 'AgentHarbor-Lab 已注册但未完成配置（常见原因：WSL 内无法联网下载软件包）。确认原任务结束后，可在 PowerShell 执行 wsl --unregister AgentHarbor-Lab（会删除该环境全部数据）再重新准备。',
     'probe_incomplete': '未取得完整诊断。请检查 WSL 及专用环境，不要重复启动。',
     'engine_unconfirmed': '无法确认本地引擎。请核对专用环境内的服务、套接字归属和访问权限，不要使用共享引擎或提权。',
     'trial_incomplete': '未确认传输完成。请先检查专用环境、磁盘空间和临时目录，不要自动重试。',
@@ -109,6 +115,10 @@ def summary(report):
         if report.get('ok') is True and report.get('cleaned') is True:
             return '离线镜像已导入，禁网容器隔离检查通过，已确认容器和镜像清单为空。尚未部署桌面。'
         return ERRORS['container_unconfirmed']
+    if report.get('provisioned') is True:
+        if report.get('ok') is True and report.get('registered') is True:
+            return '专用环境 AgentHarbor-Lab 已创建并配置（Ubuntu 24.04、本地 Docker、普通用户 harbor），当前已停止。下一步：准备离线包，然后新建工作区并勾选「允许本次唤醒」。'
+        return ERRORS['provision_failed']
     if report.get('ok') is True and report.get('loopback') is True:
         return '本机已收到专用环境的测试数据，临时监听已结束。尚未验证桌面、浏览器和独立出口。'
     if report.get('ok') is True and 'trial' in report:
@@ -195,7 +205,7 @@ def run(smoke=False):
     panel.grid()
     ttk.Label(panel, text='本机工作空间', font=('Microsoft YaHei UI', 16, 'bold')).grid(row=0, sticky='w')
     ttk.Label(panel, text='仅用于专用实验环境，不可登录账号。工作区保留数据，临时桌面不保留。').grid(row=1, pady=10)
-    result = tk.StringVar(value='第一次使用？先准备 amd64 离线包，无需 WSL。运行桌面需要专用的 AgentHarbor-Lab。')
+    result = tk.StringVar(value='第一次使用？先「准备专用环境」（需要已启用 WSL 2），再准备 amd64 离线包。')
     messages = queue.Queue()
     buttons = []
     progress = ttk.Progressbar(panel, mode='indeterminate')
@@ -303,7 +313,12 @@ def run(smoke=False):
             if cache == 'reuse' and action == 'create':
                 messagebox.showinfo('新建工作区', '新建需要离线包。请改选「每次传输」或「传输并缓存」。')
                 return
-        if cache != 'reuse' and arguments[0] in ('download', 'verify', 'trial', 'container', 'firewall', 'egress-lab', 'desktop', 'create', 'resume'):
+        if action == 'prepare-guest':
+            folder = filedialog.askdirectory(title='选择存放专用环境的本机目录（项目外，至少 16 GiB 空闲）', mustexist=True)
+            if not folder:
+                return
+            arguments.extend(['--folder', folder])
+        elif cache != 'reuse' and arguments[0] in ('download', 'verify', 'trial', 'container', 'firewall', 'egress-lab', 'desktop', 'create', 'resume'):
             folder = filedialog.askdirectory(title='选择项目外的 amd64 离线目录', mustexist=True)
             if not folder:
                 return
@@ -314,6 +329,7 @@ def run(smoke=False):
                 launch(arguments, settings, cache)
             return
         prompts = {
+            'prepare-guest': '创建专用 WSL 2 环境 AgentHarbor-Lab？将通过本机网络下载 Canonical 官方 Ubuntu 24.04 WSL 镜像（约 340 MB，核对固定 SHA-256），在所选目录注册，再在其中从固定快照安装 Docker、Compose、Python 和 curl，创建普通用户 harbor，并关闭 Windows 磁盘挂载与互操作。不改动其他发行版或 Docker Desktop。约需 5–15 分钟。若此前没有任何发行版，它可能成为默认发行版。',
             'create': '在 AgentHarbor-Lab 内新建离线工作区并启动桌面？只用空白专用引擎，传入底座和公开模板。停机后保留文件与设置，不支持登录。可能唤醒 WSL，异常中断可能留下资源。',
             'resume': '从 AgentHarbor-Lab 重开同版离线工作区？将载入已保存的桌面配置和文件，可能执行其中的启动程序。仅打开自己信任的工作区，不要登录。可能唤醒 WSL。',
             'chrome': '仅限空白 AgentHarbor-Lab。允许传输完整离线包，在临时桌面安装并启动内部 Chrome 后清理？不打开本机浏览器、不接受条款、不登录。Chrome 进程沙箱未启用。可能唤醒 WSL，中断可能残留资源。',
@@ -371,22 +387,23 @@ def run(smoke=False):
             button.grid(row=row + index // 2, column=index % 2, sticky='ew', padx=4, pady=4, ipady=4)
             buttons.append(button)
 
-    ttk.Label(workspaces, text='1  准备离线包').grid(row=0, columnspan=2, sticky='w', pady=5)
-    actions(workspaces, 1, [('下载或补齐离线包', 'download'), ('校验已有离线包', 'verify')])
-    ttk.Label(workspaces, text='2  选择工作区和底座来源').grid(row=2, column=0, sticky='w', pady=5)
+    ttk.Label(workspaces, text='1  首次：准备专用环境和离线包').grid(row=0, columnspan=2, sticky='w', pady=5)
+    actions(workspaces, 1, [('准备专用环境', 'prepare-guest'), ('下载或补齐离线包', 'download'),
+                            ('校验已有离线包', 'verify')])
+    ttk.Label(workspaces, text='2  选择工作区和底座来源').grid(row=3, column=0, sticky='w', pady=5)
     cache_choice = ttk.Combobox(workspaces, state='readonly', values=('每次传输', '传输并缓存（客机约 1.1 GB）', '从缓存重开'))
     cache_choice.current(0)
-    cache_choice.grid(row=2, column=1, sticky='ew', padx=4, pady=4)
+    cache_choice.grid(row=3, column=1, sticky='ew', padx=4, pady=4)
     wake_allowed = tk.BooleanVar(value=False)
     wake_choice = ttk.Checkbutton(workspaces, text='允许本次唤醒已停止的 AgentHarbor-Lab', variable=wake_allowed)
-    wake_choice.grid(row=3, columnspan=2, sticky='w', padx=4, pady=4)
-    actions(workspaces, 4, [('新建离线工作区', 'create'), ('重开离线工作区', 'resume')])
-    actions(workspaces, 5, [('新建联网工作区', 'create'), ('重开联网工作区', 'resume')], connected=True)
-    ttk.Label(workspaces, text='3  桌面就绪后打开，保存文件后停机').grid(row=6, columnspan=2, sticky='w', pady=5)
+    wake_choice.grid(row=4, columnspan=2, sticky='w', padx=4, pady=4)
+    actions(workspaces, 5, [('新建离线工作区', 'create'), ('重开离线工作区', 'resume')])
+    actions(workspaces, 6, [('新建联网工作区', 'create'), ('重开联网工作区', 'resume')], connected=True)
+    ttk.Label(workspaces, text='3  桌面就绪后打开，保存文件后停机').grid(row=7, columnspan=2, sticky='w', pady=5)
     viewer_button = ttk.Button(workspaces, text='打开桌面', state='disabled')
-    viewer_button.grid(row=7, column=0, sticky='ew', padx=4, pady=4, ipady=4)
+    viewer_button.grid(row=8, column=0, sticky='ew', padx=4, pady=4, ipady=4)
     stop_button = ttk.Button(workspaces, text='停机并保留', command=stop_session, state='disabled')
-    stop_button.grid(row=7, column=1, sticky='ew', padx=4, pady=4, ipady=4)
+    stop_button.grid(row=8, column=1, sticky='ew', padx=4, pady=4, ipady=4)
     actions(advanced, 0, [('查看实验环境状态', 'status'), ('检查实验环境', 'probe'),
                           ('检查专用引擎', 'engine'), ('恢复检查', 'recovery'), ('演练离线传输', 'trial'),
                           ('测试本机连接', 'loopback'), ('测试离线容器隔离', 'container'),

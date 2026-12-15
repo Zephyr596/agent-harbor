@@ -174,7 +174,10 @@ def restore(root, source, target, configuration, archive_loader=None):
         owner = (stage / 'webtop-data').stat()
         if (owner.st_uid, owner.st_gid) != (int(values['SANDBOX_UID']), int(values['SANDBOX_GID'])):
             raise SnapshotError('桌面所有者与配置不一致。')
-        with (stage / 'config/sing-box.json').open('x') as output:
+        # Proxy credentials must stay private regardless of the caller's umask.
+        descriptor = os.open(stage / 'config/sing-box.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(descriptor, 'w') as output:
+            os.fchmod(output.fileno(), 0o600)
             output.write(proxy)
         (stage / '.harbor').mkdir(mode=0o700)
         (stage / '.harbor/install').write_text(fingerprint(stage))

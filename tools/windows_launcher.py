@@ -6,7 +6,7 @@ import sys
 
 TOOLS = Path(__file__).resolve().parent
 REQUIRED = {'Harbor.cmd', 'tools/windows_launcher.py', 'tools/windows_dashboard.pyw', 'tools/windows_workspace.py',
-            'tools/wsl_guest_probe.py', 'tools/wsl_desktop.py', 'tools/wsl_image.py', 'tools/desktop_viewer.py', 'tools/package_release.py',
+            'tools/wsl_guest_probe.py', 'tools/wsl_desktop.py', 'tools/wsl_image.py', 'tools/wsl_prepare.py', 'tools/desktop_viewer.py', 'tools/package_release.py',
             'tools/probe_host.py', 'tools/bundle_check.py', 'tools/native_apps.py', 'tools/offline.py', 'tools/prepare.py'}
 
 
@@ -36,7 +36,7 @@ def main():
     try:
         dashboard = runpy.run_path(str(TOOLS / 'windows_dashboard.pyw'))
         if sys.argv[1:]:
-            if dashboard['run'](smoke=True) != 20:
+            if dashboard['run'](smoke=True) != 21:
                 return 1
             print('Windows launcher: source and dashboard OK. WSL and Docker not checked.')
         else:

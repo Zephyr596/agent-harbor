@@ -1,6 +1,6 @@
 # Windows 本机实验：准备与诊断
 
-本阶段支持准备 amd64 离线包、检查专用 WSL 实验环境、测试容器隔离、演练代理与 DNS 故障，以及[临时桌面预览](#临时桌面预览)和[离线工作区](#离线工作区)。窗口不创建发行版、不安装 Docker。Windows 本机运行、休眠恢复、Chrome 和登录尚未通过验收。不要为通过检查而改动日常使用的 WSL、Docker Desktop、代理或防火墙。
+本阶段支持[准备专用 WSL 环境](#准备专用环境)、准备 amd64 离线包、检查专用环境、测试容器隔离、演练代理与 DNS 故障，以及[临时桌面预览](#临时桌面预览)和[离线工作区](#离线工作区)。只有「准备专用环境」会创建发行版并在其中安装 Docker，且需单独确认；其他操作不创建发行版、不安装 Docker。Windows 本机运行、休眠恢复、Chrome 和登录尚未通过验收。不要为通过检查而改动日常使用的 WSL、Docker Desktop、代理或防火墙。
 
 ## 核对源码 ZIP
 
@@ -43,9 +43,29 @@ Set-Location "source/$prefix" -ErrorAction Stop
 
 `resume_refused` 表示服务器拒绝续传。工具会丢弃该文件的残片，不自动重试；用户可确认后重新选择相同目录，缺失的文件从头下载。`download_incomplete` 时先检查剩余空间、权限、网络和并发下载。不要手动重命名残片，也不要把未校验的目录直接传入客机。
 
+## 准备专用环境
+
+首次使用前需要一个专用 WSL 2 发行版 `AgentHarbor-Lab`。不必自行制作根文件系统：在「工作区」页选择「准备专用环境」，指定项目外、本机固定磁盘上的目录（至少 16 GiB 可用）。确认后启动器：
+
+1. 通过本机网络从 Canonical 下载固定日期的官方 Ubuntu 24.04 WSL 镜像（`20240423`，约 340 MB），核对固定大小与 SHA-256，不符即丢弃，不注册。目录中已有同名镜像时重新校验后复用。
+2. 用 `wsl --import` 在所选目录下注册 `AgentHarbor-Lab`（WSL 2）。已有同名发行版或同名子目录时停止，不覆盖、不改名接管。
+3. 以 root 在其中运行[固定配置脚本](../tools/wsl_prepare.py)：从 Ubuntu 快照 `20261201T000000Z` 安装 `docker.io`、`docker-compose-v2`、`python3`、`curl`，创建无密码登录、无 sudo、属于 `docker` 组的普通用户 `harbor`，启用 systemd 管理的 Docker，并写入关闭 Windows 磁盘挂载与互操作的 `/etc/wsl.conf`。日志留在客机 `/var/log/agent-harbor-provision.log`。
+4. 停止该发行版，使设置生效。完成后用「查看实验环境状态」应显示已停止；新建工作区时勾选「允许本次唤醒」。
+
+前提：Windows 10 22H2 / 11 x64，已启用 WSL 2（PowerShell 运行 `wsl --status` 能返回结果）。不会安装或启用 WSL 功能、不使用 Docker Desktop、不改动其他发行版。若此前没有任何发行版，`AgentHarbor-Lab` 可能成为默认发行版。命令行等价：
+
+```powershell
+py -3 -B tools/windows_workspace.py prepare-guest --folder D:\Labs --confirm
+```
+
+`ok=true`、`registered=true`、`provisioned=true` 同时出现才表示完成。`provision_failed` 表示已注册但配置未完成，常见原因是 WSL 内无法联网；确认原任务结束后可执行 `wsl --unregister AgentHarbor-Lab`（会删除该环境全部数据）再重新准备，启动器不会自动注销。2026-12-15 在 Linux 上以 apt 3.0.4（非镜像自带的 2.7.14）用私有状态目录对 Ubuntu noble 源设置同一快照：apt 自动改用 `snapshot.ubuntu.com/ubuntu/20261201T000000Z`，`docker.io` 与 `docker-compose-v2` 的候选版本分别为 29.1.3 与 2.40.3，与独立 Ubuntu 主机验收版本一致；镜像固定摘要已对照 Canonical 的 SHA256SUMS。该流程已有模拟测试，尚未在 Windows 实机验收，结果请按[验收指南](ACCEPTANCE.md#windows-x64)记录。
+
 ## 手动导入专用环境（命令行实验）
 
-仅供已安装 WSL 2 且没有 `AgentHarbor-Lab` 的测试机。需要自行准备**可信、无个人资料、已配置好引擎的 Ubuntu 24.04 x64 根文件系统**和从独立可信渠道取得的 SHA-256。项目不提供此镜像。它不是桌面离线包，也不是源码 ZIP。未知来源的系统镜像即使摘要匹配也不要使用。
+已用其他方式准备好可信根文件系统时可选用此路径；一般用户请使用上一节。
+
+
+仅供已安装 WSL 2 且没有 `AgentHarbor-Lab` 的测试机。需要自行准备**可信、无个人资料、已配置好引擎的 Ubuntu 24.04 x64 根文件系统**和从独立可信渠道取得的 SHA-256。此路径不下载镜像。它不是桌面离线包，也不是源码 ZIP。未知来源的系统镜像即使摘要匹配也不要使用。
 
 先只读检查普通未压缩 `.tar`（最多 8 GiB）。检查覆盖系统版本、普通用户、部分 x64 可执行文件和 `etc/wsl.conf`；要求 `boot.systemd=true`、`user.default` 指向普通用户、`automount.enabled=false`、`automount.mountFsTab=false`、`interop.enabled=false` 和 `interop.appendWindowsPath=false`，不接受其他设置。不能据此证明镜像安全、Docker 可用或网络隔离。
 
@@ -68,7 +88,8 @@ py -3 -B tools/windows_workspace.py import-guest --image D:\images\rootfs.tar --
 
 | 状态 | 下一步 |
 | --- | --- |
-| `wsl_missing` / `dedicated_guest_missing` | 先停止桌面准备。窗口不安装 WSL 或创建发行版，不使用默认发行版，不要改名接管日常环境。已有可信专用镜像时可参考[手动导入](#手动导入专用环境命令行实验)。 |
+| `wsl_missing` | 先在 Windows 中启用 WSL 2（启动器不安装系统功能），再刷新。 |
+| `dedicated_guest_missing` | 选择[「准备专用环境」](#准备专用环境)创建 `AgentHarbor-Lab`。不使用默认发行版，不要改名接管日常环境。已有可信专用镜像时也可[手动导入](#手动导入专用环境命令行实验)。 |
 | `guest=running` | 依次确认「检查实验环境」「检查专用引擎」，处理未通过项。无需勾选唤醒。 |
 | `guest=stopped` | 如果确认这是自己准备的可信专用环境，可在新建或重开时勾选「允许本次唤醒」，并在单独弹窗确认。否则保持停止。 |
 
