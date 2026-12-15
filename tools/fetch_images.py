@@ -2,6 +2,7 @@
 import argparse
 import concurrent.futures
 import contextlib
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -32,6 +33,16 @@ def lock_partial(descriptor, size):
     else:
         import fcntl
         fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def handle_digest(handle):
+    # Hash through the locking handle: on Windows another handle cannot read across the locked byte.
+    handle.seek(0)
+    result = hashlib.sha256()
+    for block in iter(lambda: handle.read(1024 * 1024), b''):
+        result.update(block)
+    handle.seek(0)
+    return result.hexdigest()
 
 
 def finish_partial(path, handle, target=None):
@@ -76,7 +87,7 @@ def partial_file(target, expected, size):
                 or (os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o077))):
             raise ValueError('Unsafe partial download')
         if info.st_size >= size:
-            if info.st_size == size and digest(partial) == expected:
+            if info.st_size == size and handle_digest(output) == expected:
                 finish_partial(partial, output, target)
                 yield None, [], None
                 return
@@ -121,7 +132,8 @@ def download(url, target, expected, get_token=None, size=None):
             finish_partial(output, handle)
             raise ResumeRefused('Server refused resume; partial discarded. Run again for a fresh download.')
         result.check_returncode()
-        if (size is not None and output.stat().st_size != size) or digest(output) != expected:
+        actual = handle_digest(handle) if handle is not None else digest(output)
+        if (size is not None and output.stat().st_size != size) or actual != expected:
             if resume:
                 finish_partial(output, handle)
             raise ValueError(f'Checksum mismatch: {target.name}')
