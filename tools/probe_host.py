@@ -116,39 +116,46 @@ def local_plan(folder=None):
         return report | {'blockers': ['unsupported_local_platform']}
     bundle = dict(arch=arch, profile=profile, verified=False)
     report.update(route=route, guide=guide, bundle=bundle, versions_checked=False)
-    if folder is None:
-        blockers.append('bundle_not_selected')
-    elif system == 'Windows' and str(folder.absolute()).startswith('\\\\'):
-        blockers.append('local_directory_required')
-    else:
-        import bundle_check
-        try:
-            plan = bundle_check.download_plan(folder, arch, profile)
-            bundle.update(plan)
-            if not plan['space_ok']:
-                blockers.append('bundle_space')
-            elif (route == 'mac' and plan['estimated_bytes'] and 'creation_disk_below_16_gib' not in blockers
-                  and folder.stat().st_dev == Path.home().stat().st_dev
-                  and shutil.disk_usage(Path.home()).free < 16 * 1024**3 + plan['estimated_bytes']):
+    import bundle_check
+    try:
+        home = Path.home().resolve()
+        if folder is None:
+            base = home / ('Library/Application Support' if route == 'mac' else 'AppData/Local')
+            folder = base / 'AgentHarbor' / 'bundles' / arch
+            bundle['suggested_folder'] = str(folder)
+        folder = folder.absolute()
+        if route == 'windows':
+            if str(folder).startswith('\\\\'):
+                return report | {'blockers': [*blockers, 'local_directory_required']}
+            if os.name == 'nt':
+                import ctypes
+                if ctypes.windll.kernel32.GetDriveTypeW(folder.anchor) != 3:
+                    return report | {'blockers': [*blockers, 'local_directory_required']}
+        plan = bundle_check.download_plan(folder, arch, profile, allow_missing=True)
+        bundle.update(plan)
+        if not plan['space_ok']:
+            blockers.append('bundle_space')
+        elif route == 'mac' and plan['estimated_bytes'] and 'creation_disk_below_16_gib' not in blockers:
+            disk = next(path for path in (folder, *folder.parents) if path.exists())
+            if (disk.stat().st_dev == home.stat().st_dev
+                    and shutil.disk_usage(home).free < 16 * 1024**3 + plan['estimated_bytes']):
                 blockers.append('creation_disk_after_download')
-            if plan['missing'] or plan['recoverable']:
-                blockers.append('bundle_incomplete')
-            else:
-                bundle_check.verified_files(folder, arch, profile)
-                bundle['verified'] = True
-        except bundle_check.InvalidBundle as error:
-            blockers.append('bundle_' + error.component)
-        except (ValueError, OSError, RuntimeError, KeyError, TypeError):
-            blockers.append('bundle_unconfirmed')
+        if not (plan['missing'] or plan['recoverable']):
+            bundle_check.verified_files(folder, arch, profile)
+            bundle['verified'] = True
+    except bundle_check.InvalidBundle as error:
+        blockers.append('bundle_' + error.component)
+    except (ValueError, OSError, RuntimeError, KeyError, TypeError):
+        blockers.append('bundle_unconfirmed')
     if not blockers:
-        report.update(ok=True, next=diagnostic)
+        report.update(ok=True, next=diagnostic if bundle['verified'] else 'download_bundle')
     return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--local', action='store_true', help='Check first-use Mac or Windows prerequisites only')
-    parser.add_argument('--folder', type=Path, help='Existing local offline bundle directory')
+    parser.add_argument('--folder', type=Path, help='Dedicated local offline bundle directory')
     args = parser.parse_args()
     if args.folder is not None and not args.local:
         parser.error('--folder requires --local')

@@ -4,9 +4,9 @@
 
 ## 可复制的委托说明
 
-**本机准备（Mac 或 Windows）**
+**本机安装（Mac 或 Windows）**
 
-> 请先确认本机系统、架构和可信源码目录，只做本机只读预检，告诉我缺哪些依赖和离线包。不要切换到服务器，不用本机直连替代独立出口。下载、进入客机、部署和公网探测请分别征得确认。由我自己在窗口输入密钥和处理登录，不要读取账号资料。Windows 只使用专用的 AgentHarbor-Lab，创建它需要我单独确认；尚未实机验收，不要登录真实账号。按通过、失败、未验证分别报告。
+> 请按 https://github.com/Zephyr596/agent-harbor 的 AGENT-USE.md 帮我完成本机安装。先从可信源码运行只读预检。没有离线包路径时，用预检给出的推荐目录和下载量，直接问我是否开始下载，允许我改目录。确认后请补齐、校验，并继续引导到启动器。每次只告诉我当前进度和下一步。下载、创建或唤醒专用环境、部署和公网探测分别征得我的确认。密钥与登录由我在窗口处理。请使用本机专用环境和独立出口。
 
 **独立 Ubuntu 主机**
 
@@ -14,19 +14,31 @@
 
 ## 本机首次预检
 
-从可信源码根目录运行以下对应命令。只选用户指定、项目之外的本地离线包目录，不使用网络盘或个人资料目录。没有目录时省略 `--folder` 和路径，预期返回 `bundle_not_selected`；有独立空目录时可估算完整下载量。
+从可信源码根目录运行对应命令。有可信的本地源码时直接使用。需要获取源码时，先请用户确认从官方仓库或发布页下载。
 
 ```sh
-python3 -IBS tools/probe_host.py --local --folder "/path/to/bundle"
+python3 -IBS tools/probe_host.py --local
 ```
 
 ```powershell
-py -3 -IBS tools/probe_host.py --local --folder "D:\harbor-amd64"
+py -3 -IBS tools/probe_host.py --local
 ```
 
-- `route=mac` 选择 ARM64 完整桌面包；`route=windows` 选择 amd64 含 Chrome 的首次联网包，不要求 Windows 宿主安装 Docker。`wsl_missing` 不妨碍单独准备离线包。其他平台停止，不自动切换到 Ubuntu 路线。
-- 退出码 1 时按 `blockers` 报告。`source_unconfirmed` 时换用可信完整源码，不重算摘要。清单一致不证明发布者身份。`bundle_incomplete` 时看 `bundle.missing`、`recoverable` 和 `estimated_bytes`；`creation_disk_after_download` 表示预计下载后同盘空间不足以为 Mac 创建预留 16 GiB。续传量为估算，下载后重新检查。
-- 退出码 0 只表示本次静态检查通过。`next` 是另行确认的诊断入口，不是安装许可。未检查工具版本、WSL 发行版、引擎、端口、独立出口或账号。已有工作区恢复请直接按平台指南操作，不要求重新下载。无 `--local` 的旧命令顶层结果仍面向 Ubuntu。
+- 默认推荐路径由 `bundle.suggested_folder` 给出。Mac 使用 `~/Library/Application Support/AgentHarbor/bundles/arm64`，Windows 使用用户目录下的 `AppData\Local\AgentHarbor\bundles\amd64`。已有离线包或用户想换位置时加 `--folder DIRECTORY`，仍须使用项目外的本机专用目录。预检可以检查尚未创建的目录，不写文件。
+- `next=download_bundle` 时简洁列出系统、实际待下载量（用 `bundle.estimated_bytes`）与目录，问「是否使用此目录并开始下载？」`estimated_bytes=0` 且 `recoverable>0` 时说明只需恢复已有文件。待准备属于进度，等到真正遇到阻塞再给排查信息。
+- 退出码 1 时查看 `blockers`，优先给用户一项可执行的处理办法。`source_unconfirmed` 时换可信完整源码，清单一致仅表示文件与清单一致。`creation_disk_after_download` 表示预计下载后同盘不足 16 GiB。`wsl_missing` 不妨碍单独准备离线包。其他平台停止，不自行切换到服务器。
+- 退出码 0 表示无静态阻塞。`bundle.verified=true` 才表示离线包已核验。工具版本、客机、引擎、出口和账号需后续检查。已有工作区直接按平台指南恢复。无 `--local` 的旧命令仍面向 Ubuntu。
+
+### 确认后继续安装
+
+1. 下载获准后，将确认过的绝对目录代入命令，保留引号。下载工具会创建目录并复用完整文件，能续传时从残片继续。中断后先确认原任务结束，再沿用同一目录。完成后用 `--local --folder DIRECTORY` 重新核验。
+
+   Mac：`python3 -B tools/fetch_images.py --arch arm64 --with-claude "/absolute/path/to/bundle"`
+
+   Windows：`py -3 -B tools/windows_workspace.py download --folder "C:\path\to\bundle" --confirm`
+
+2. Mac 按下方「Apple Silicon 本机试验」诊断，然后打开 `mac/Harbor.command`。获准创建和部署后，请用户在安装窗口选择已核验的目录，并自行输入代理参数。Windows 打开 `Harbor.cmd`，经确认准备 `AgentHarbor-Lab`，再经单独确认在启动器中选择「新建联网工作区」并使用同一个离线包。启动器的新建联网流程会检查公网出口，使用前另行说明并取得该项授权。
+3. 根据启动器的状态说明桌面是否已就绪。Mac 的公网出口检查另行确认。只用测试账号，由用户在内部 Chrome 处理提示与登录。遇到失败，简要说清当前步骤和可执行的处理办法。
 
 ## Windows 本机试验
 

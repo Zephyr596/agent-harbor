@@ -22,7 +22,7 @@
 | [Windows x64](docs/WINDOWS.md) | 双击 `Harbor.cmd`，需带 Tk 的 64 位 Python 3.10+ 与已启用的 WSL 2 | 启动器可[一键准备专用 WSL 环境](docs/WINDOWS.md#准备专用环境)，再新建离线或[联网工作区](docs/WINDOWS.md#联网工作区实验)。未实机验收，请用测试账号 |
 | [Ubuntu 24.04 x86_64](docs/INSTALL.md) | 在独立主机执行 `./harbor doctor` | CPU 新装模板，适合需要常驻或跨设备访问的用户 |
 
-首次本机试用也可先让 Agent 做[只读预检](AGENT-USE.md#本机首次预检)：自动选择架构，检查源码清单、依赖和离线包缺项，不启动客机或下载文件。
+首次本机试用可以[让 Agent 协助安装](AGENT-USE.md)。它先做只读预检，推荐离线包目录并估算下载量，得到确认后补齐安装资源并引导打开启动器。
 
 ### 进阶：在独立 Ubuntu 主机部署
 

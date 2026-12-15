@@ -25,7 +25,7 @@
 python3 -IBS tools/probe_host.py --local
 ```
 
-Mac 上 `route` 应为 `mac`；Windows 上用 `py -3 -IBS tools/probe_host.py --local`，`route` 应为 `windows`。未指定离线包目录时出现 `bundle_not_selected` 属正常。`source_unconfirmed` 表示源码不完整或被改动，换一份可信源码，不要重算摘要。Ubuntu 主机改用 `./harbor doctor --static`，应返回 `"integrity": true`。
+Mac 上 `route` 应为 `mac`。Windows 上用 `py -3 -IBS tools/probe_host.py --local`，`route` 应为 `windows`。首次应给出推荐目录和下载量。缺包且无其他阻塞时，`next` 应为 `download_bundle`。`source_unconfirmed` 时换一份可信源码。Ubuntu 主机用 `./harbor doctor --static`，应返回 `"integrity": true`。
 
 ---
 
@@ -47,7 +47,7 @@ Mac 上 `route` 应为 `mac`；Windows 上用 `py -3 -IBS tools/probe_host.py --
 | W10 停止与重开 | 保存后从启动器停止工作空间，再重新打开 | W5 的文件、Chrome 登录状态、Claude 登录状态仍在 |
 | W11 失败即阻断（可选） | 仅在测试代理上：停止代理服务端，在内部 Chrome 刷新网页；再恢复 | 停止期间所有网页失败（不回退直连）；恢复后正常 |
 | W12 资源 | 运行平台的资源采样，分别在 Chrome 未启动、Chrome 和 Claude 打开时各一次 | 记录 CPU / 内存数值，不评判，仅入档 |
-| W13 Agent 预检 | 把 [AGENT-USE.md](../AGENT-USE.md) 中的“本机准备”委托说明发给一个没有本项目上下文的 Agent | Agent 只做只读预检，并按通过 / 失败 / 未验证报告，不索要密钥 |
+| W13 Agent 安装 | 把 [AGENT-USE.md](../AGENT-USE.md) 中的“本机安装”委托说明发给一个没有本项目上下文的 Agent | Agent 先给推荐目录与下载量，获准后补齐并校验，继续引导打开启动器，密钥由本人在窗口输入 |
 
 ---
 

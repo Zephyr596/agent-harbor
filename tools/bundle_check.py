@@ -39,14 +39,23 @@ def reparse_point(info):
     return bool(getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def download_plan(folder, architecture, profile):
-    if (folder.is_symlink() or not folder.is_dir() or reparse_point(folder.lstat())
+def download_plan(folder, architecture, profile, *, allow_missing=False):
+    if (folder.is_symlink()
             or folder.resolve().is_relative_to(ROOT) or profile not in ('base', 'chrome', 'desktop')
             or (profile == 'desktop' and architecture != 'arm64')):
         raise InvalidBundle('directory')
+    disk = folder
+    if allow_missing:
+        while not disk.exists() and not disk.is_symlink() and disk != disk.parent:
+            disk = disk.parent
+        if (folder.absolute() != folder.resolve()
+                or any(reparse_point(path.lstat()) for path in (disk, *disk.parents))):
+            raise InvalidBundle('directory')
+    if not disk.is_dir() or reparse_point(disk.lstat()):
+        raise InvalidBundle('directory')
     images, manifests, packages = offline.pins(architecture)
     other = offline.pins('arm64' if architecture == 'amd64' else 'amd64')[2]
-    for path in folder.iterdir():
+    for path in folder.iterdir() if disk == folder else ():
         info = path.lstat()
         if not stat.S_ISREG(info.st_mode) or reparse_point(info) or info.st_nlink != 1:
             raise InvalidBundle('directory')
@@ -91,7 +100,7 @@ def download_plan(folder, architecture, profile):
     needed = remaining - partial_bytes
     return dict(files=len(sizes), bytes=sum(sizes.values()), missing=missing, recoverable=recovered,
                 estimated_bytes=needed, partial_bytes=partial_bytes,
-                space_ok=not needed or shutil.disk_usage(folder).free >= needed + 64 * 1024**2)
+                space_ok=not needed or shutil.disk_usage(disk).free >= needed + 64 * 1024**2)
 
 
 def download_summary(plan):

@@ -1,5 +1,9 @@
 # Third-party code and provenance
 
+`site/vendor/tone.css` is the unmodified Tone UI v1.1.0 stylesheet (MIT).
+Source: https://tonenote.chendahuang.com/packs/tone/tone.css.
+The original license is included in `site/vendor/Tone-LICENSE`.
+
 `keyring-arm64.lock.json` records Ubuntu Resolute GNOME Keyring, GCR and libsecret
 packages downloaded separately from the Ubuntu Ports archive. Package hashes
 were taken from the ARM64 main and universe indexes checked against the signed

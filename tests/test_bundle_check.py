@@ -36,16 +36,23 @@ class PortableBundle(unittest.TestCase):
                 patch.object(probe_host.os, 'access', return_value=True), patch.object(probe_host, 'wsl_executable', return_value=True), \
                 patch.object(probe_host.importlib.util, 'find_spec', return_value=True), \
                 patch.object(subprocess, 'run', side_effect=AssertionError), patch.object(subprocess, 'Popen', side_effect=AssertionError):
-            folder = Path(temp)
+            folder = Path(temp).resolve()
             for system, machine, arch, profile, diagnostic in (
                     ('Windows', 'AMD64', 'amd64', 'chrome', 'Harbor.cmd --check'),
                     ('Darwin', 'arm64', 'arm64', 'desktop', 'mac/Harbor.command diagnose')):
                 with patch.object(probe_host.platform, 'system', return_value=system), \
                         patch.object(probe_host.platform, 'machine', return_value=machine), \
+                        patch.object(Path, 'home', return_value=folder), \
+                        patch.object(bundle_check.shutil, 'disk_usage', return_value=Mock(free=32 * 1024**3)), \
                         patch.object(bundle_check, 'verified_files') as verify:
-                    self.assertIn('bundle_not_selected', probe_host.local_plan()['blockers'])
+                    first = probe_host.local_plan()
+                    self.assertEqual(first['blockers'], [])
+                    self.assertTrue(first['ok'])
+                    self.assertEqual(first['next'], 'download_bundle')
+                    self.assertEqual(first['bundle']['estimated_bytes'], first['bundle']['bytes'])
+                    self.assertFalse(Path(first['bundle']['suggested_folder']).exists())
                     result = probe_host.local_plan(folder)
-                    self.assertIn('bundle_incomplete', result['blockers'])
+                    self.assertEqual(result['next'], 'download_bundle')
                     self.assertEqual(result['bundle']['arch'], arch)
                     self.assertIn('chrome', result['bundle']['missing'])
                     self.assertNotIn(temp, json.dumps(result))
@@ -66,18 +73,21 @@ class PortableBundle(unittest.TestCase):
                 patch.object(probe_host, 'mac_experiment', return_value={'blockers': []}), \
                 patch.object(Path, 'home', return_value=Path(temp)), \
                 patch.object(probe_host.shutil, 'disk_usage', return_value=Mock(free=16 * 1024**3)):
-            result = probe_host.local_plan(Path(temp))
+            result = probe_host.local_plan()
             self.assertTrue(result['bundle']['space_ok'])
             self.assertIn('creation_disk_after_download', result['blockers'])
 
     def test_windows_local_plan_does_not_require_host_docker_or_start_wsl(self):
-        with patch.object(probe_host.platform, 'system', return_value='Windows'), \
+        with tempfile.TemporaryDirectory() as temp, patch.object(Path, 'home', return_value=Path(temp)), \
+                patch.object(probe_host.platform, 'system', return_value='Windows'), \
                 patch.object(probe_host.platform, 'machine', return_value='AMD64'), \
                 patch.object(probe_host.importlib.util, 'find_spec', return_value=None), \
                 patch.object(probe_host, 'wsl_executable', return_value=None), \
+                patch.object(probe_host.shutil, 'disk_usage', return_value=Mock(free=32 * 1024**3)), \
                 patch.object(probe_host.shutil, 'which', side_effect=AssertionError):
             result = probe_host.local_plan()
-            self.assertEqual(result['blockers'], ['tk_missing', 'wsl_missing', 'bundle_not_selected'])
+            self.assertEqual(result['blockers'], ['tk_missing', 'wsl_missing'])
+            self.assertGreater(result['bundle']['estimated_bytes'], 0)
             self.assertFalse(result['ok'])
 
     def test_download_plans_are_offline_and_profile_specific(self):
