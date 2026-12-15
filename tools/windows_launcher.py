@@ -36,7 +36,7 @@ def main():
     try:
         dashboard = runpy.run_path(str(TOOLS / 'windows_dashboard.pyw'))
         if sys.argv[1:]:
-            if dashboard['run'](smoke=True) != 21:
+            if dashboard['run'](smoke=True) != 22:
                 return 1
             print('Windows launcher: source and dashboard OK. WSL and Docker not checked.')
         else:

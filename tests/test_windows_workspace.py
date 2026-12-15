@@ -1252,4 +1252,4 @@ class WindowsWorkspace(unittest.TestCase):
             receipt = dict(desktop=True, cleaned=True, chrome=state)
             self.assertIn(label, dashboard['summary']({'ok': True, 'desktop_trial': receipt}))
         if sys.platform == 'win32':
-            self.assertEqual(dashboard['run'](smoke=True), 21)
+            self.assertEqual(dashboard['run'](smoke=True), 22)

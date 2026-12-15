@@ -26,12 +26,12 @@ py -3 -IBS tools/probe_host.py --local
 
 - 默认推荐路径由 `bundle.suggested_folder` 给出。Mac 使用 `~/Library/Application Support/AgentHarbor/bundles/arm64`，Windows 使用用户目录下的 `AppData\Local\AgentHarbor\bundles\amd64`。已有离线包或用户想换位置时加 `--folder DIRECTORY`，仍须使用项目外的本机专用目录。预检可以检查尚未创建的目录，不写文件。
 - `next=download_bundle` 时简洁列出系统、实际待下载量（用 `bundle.estimated_bytes`）与目录，问「是否使用此目录并开始下载？」`estimated_bytes=0` 且 `recoverable>0` 时说明只需恢复已有文件。待准备属于进度，等到真正遇到阻塞再给排查信息。
-- 退出码 1 时查看 `blockers`，优先给用户一项可执行的处理办法。`source_unconfirmed` 时换可信完整源码，清单一致仅表示文件与清单一致。`creation_disk_after_download` 表示预计下载后同盘不足 16 GiB。`wsl_missing` 不妨碍单独准备离线包。其他平台停止，不自行切换到服务器。
+- 退出码 1 时查看 `blockers`，优先给用户一项可执行的处理办法。`source_unconfirmed` 时换可信完整源码，清单一致仅表示文件与清单一致。`creation_disk_after_download` 表示预计下载后同盘不足 16 GiB。`wsl_missing` 不妨碍单独准备离线包。系统缺少 WSL 或 `wsl --status` 显示 WSL 未就绪时，请用户按[微软组件安装步骤](docs/WINDOWS.md#没有-wsl-时)在管理员终端执行 `wsl --install --no-distribution`，按系统提示重启后再检查。创建 `AgentHarbor-Lab` 仍需另行确认。其他平台停止，不自行切换到服务器。
 - 退出码 0 表示无静态阻塞。`bundle.verified=true` 才表示离线包已核验。工具版本、客机、引擎、出口和账号需后续检查。已有工作区直接按平台指南恢复。无 `--local` 的旧命令仍面向 Ubuntu。
 
 ### 确认后继续安装
 
-1. 下载获准后，将确认过的绝对目录代入命令，保留引号。下载工具会创建目录并复用完整文件，能续传时从残片继续。中断后先确认原任务结束，再沿用同一目录。完成后用 `--local --folder DIRECTORY` 重新核验。
+1. 下载获准后，将确认过的绝对目录代入命令，保留引号。下载工具会创建目录、复用完整文件，并有限重试临时网络错误。若仍失败，先确认原任务结束，再沿用同一目录续传；也可从另一台机器复制已校验的离线包。完成后用 `--local --folder DIRECTORY` 重新核验。
 
    Mac：`python3 -B tools/fetch_images.py --arch arm64 --with-claude "/absolute/path/to/bundle"`
 

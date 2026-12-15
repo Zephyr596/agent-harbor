@@ -34,7 +34,7 @@ ERRORS = {
     'desktop_unconfirmed': '未确认桌面、回环证书或清理结果。请关闭预览页面，核对专用引擎、3001 端口和任务状态。不要自动重试或跳过证书警告。',
     'egress_lab_unconfirmed': '未确认出口演练或清理完成。请核对专用引擎、磁盘空间和任务状态，不要自动重试或批量删除。',
     'architecture': '目录里已有其他架构的文件，请为 amd64 选择单独的目录。',
-    'requires_windows_x64': '客机检查仅适用于 Windows x64。', 'wsl_missing': '未找到系统 WSL 工具。',
+    'requires_windows_x64': '客机检查仅适用于 Windows x64。', 'wsl_missing': '未找到系统 WSL 工具。请在「工作区」页选择「没有 WSL？安装指南」。',
     'dedicated_guest_missing': '未找到唯一的 AgentHarbor-Lab。请在「工作区」页选择「准备专用环境」，或见 docs/WINDOWS.md。请勿改名接管日常环境。',
     'distro_exists': '已有 AgentHarbor-Lab，未改动。请用「查看实验环境状态」检查它，不要重复准备。',
     'import_directory': '请选择项目外、本机固定磁盘上的空闲目录，且其中没有 AgentHarbor-Lab 子目录。',
@@ -205,7 +205,7 @@ def run(smoke=False):
     panel.grid()
     ttk.Label(panel, text='本机工作空间', font=('Microsoft YaHei UI', 16, 'bold')).grid(row=0, sticky='w')
     ttk.Label(panel, text='仅用于专用实验环境，不可登录账号。工作区保留数据，临时桌面不保留。').grid(row=1, pady=10)
-    result = tk.StringVar(value='第一次使用？先「准备专用环境」（需要已启用 WSL 2），再准备 amd64 离线包。')
+    result = tk.StringVar(value='第一次使用？先准备 WSL 2，再选择「准备专用环境」和「下载或补齐离线包」。')
     messages = queue.Queue()
     buttons = []
     progress = ttk.Progressbar(panel, mode='indeterminate')
@@ -306,6 +306,17 @@ def run(smoke=False):
         root.protocol('WM_DELETE_WINDOW', root.destroy)
 
     def start(action, connected=False):
+        if action == 'wsl-guide':
+            command = 'wsl --install --no-distribution'
+            if messagebox.askokcancel('首次安装 WSL 2',
+                    '在「以管理员身份运行」的 PowerShell 中执行以下命令，只安装微软的 WSL 组件：\n\n'
+                    + command + '\n\n确认后复制命令。如果 Windows 提示重启，先保存工作再重启。'
+                    '然后在普通 PowerShell 运行 wsl --status，再重新打开 Harbor，选择「准备专用环境」。'
+                    '已启用 WSL 2 时可跳过此步骤。', parent=root):
+                root.clipboard_clear()
+                root.clipboard_append(command)
+                result.set('已复制 WSL 安装命令。请到管理员 PowerShell 执行；如需重启，重启后重新打开 Harbor。')
+            return
         arguments = ['desktop', '--' + action] if action in ('preview', 'chrome') else [action]
         cache = None
         if action in ('create', 'resume'):
@@ -388,7 +399,7 @@ def run(smoke=False):
             buttons.append(button)
 
     ttk.Label(workspaces, text='1  首次：准备专用环境和离线包').grid(row=0, columnspan=2, sticky='w', pady=5)
-    actions(workspaces, 1, [('准备专用环境', 'prepare-guest'), ('下载或补齐离线包', 'download'),
+    actions(workspaces, 1, [('没有 WSL？安装指南', 'wsl-guide'), ('准备专用环境', 'prepare-guest'), ('下载或补齐离线包', 'download'),
                             ('校验已有离线包', 'verify')])
     ttk.Label(workspaces, text='2  选择工作区和底座来源').grid(row=3, column=0, sticky='w', pady=5)
     cache_choice = ttk.Combobox(workspaces, state='readonly', values=('每次传输', '传输并缓存（客机约 1.1 GB）', '从缓存重开'))

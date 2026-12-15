@@ -225,6 +225,7 @@ section.tint { background: var(--tone-bg-subtle); }
 .platform { display: grid; align-content: start; justify-items: start; padding: 1rem; }
 .platform p { margin: 0 0 .75rem; color: var(--tone-ink-muted); font-size: var(--tone-text-sm); }
 .platform a { max-width: 100%; white-space: normal; text-align: center; }
+.platform-help { margin-top: .5rem; color: var(--tone-ink-secondary); font-size: var(--tone-text-sm); }
 
 .copy-block {
   display: grid;

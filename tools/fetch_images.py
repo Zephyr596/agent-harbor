@@ -11,6 +11,7 @@ import stat
 import subprocess
 import tempfile
 import threading
+import time
 
 from prepare import read_env
 from bundle_check import download_plan, reparse_point, RESUME_MIN
@@ -104,7 +105,8 @@ def registry_token(repository):
         with lock:
             if token is None:
                 url = f'https://ghcr.io/token?service=ghcr.io&scope=repository:{repository}:pull'
-                response = subprocess.check_output(['curl', '-q', '-fsS', '--max-time', '30', url])
+                response = subprocess.check_output(['curl', '-q', '-fsS', '--retry', '2', '--retry-max-time', '30',
+                                                    '--max-time', '15', url])
                 value = json.loads(response)['token']
                 if not isinstance(value, str) or not value or '\n' in value or '\r' in value:
                     raise ValueError('Invalid registry token')
@@ -126,8 +128,9 @@ def download(url, target, expected, get_token=None, size=None):
         if '/manifests/' in url:
             header += 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json\n'
         result = subprocess.run(['curl', '-q', '-fsSL', '--proto', '=https', '--connect-timeout', '20',
-                                 '--max-time', '1800', '-H', '@-', *resume, '-o', str(output), url],
-                                input=header, text=True)
+                                 '--max-time', '1800', '--write-out', '%{http_code}', '-H', '@-',
+                                 *resume, '-o', str(output), url],
+                                input=header, text=True, stdout=subprocess.PIPE)
         if resume and result.returncode in (33, 36):
             finish_partial(output, handle)
             raise ResumeRefused('Server refused resume; partial discarded. Run again for a fresh download.')
@@ -139,6 +142,20 @@ def download(url, target, expected, get_token=None, size=None):
             raise ValueError(f'Checksum mismatch: {target.name}')
         finish_partial(output, handle, target)
         print(target.name, target.stat().st_size, flush=True)
+
+
+def download_retry(url, target, expected, get_token=None, size=None):
+    for attempt in range(3):
+        try:
+            return download(url, target, expected, get_token, size)
+        except subprocess.CalledProcessError as error:
+            failure = error.returncode in (6, 7, 18, 28, 35, 52, 55, 56, 92)
+            response = error.returncode == 22 and error.stdout in ('408', '429', '500', '502', '503', '504')
+            if attempt == 2 or not (failure or response):
+                raise
+            if url.startswith('https://lscr.io/v2/linuxserver/webtop/'):
+                url = url.replace('https://lscr.io/', 'https://ghcr.io/', 1)
+            time.sleep(2 ** attempt)
 
 
 def fetch(folder, ref, architecture='amd64'):
@@ -155,7 +172,7 @@ def fetch(folder, ref, architecture='amd64'):
         if not re.fullmatch('sha256:[a-f0-9]{64}', value):
             raise ValueError('Invalid digest')
         target = folder / value[7:]
-        download(base + kind + '/' + value, target, value[7:], get_token, size)
+        download_retry(base + kind + '/' + value, target, value[7:], get_token, size)
         return target
 
     selected = manifest(json.loads(blob('manifests', pinned).read_bytes()), architecture)
@@ -173,8 +190,8 @@ def fetch_chrome(folder):
     if not re.fullmatch('sha256:[a-f0-9]{64}', layer):
         raise ValueError('Invalid Chrome digest')
     target = folder / layer[7:]
-    download('https://ghcr.io/v2/linuxserver/proot-apps/blobs/' + layer, target, layer[7:],
-             registry_token(spec['repository']), spec['layer_size'])
+    download_retry('https://ghcr.io/v2/linuxserver/proot-apps/blobs/' + layer, target, layer[7:],
+                   registry_token(spec['repository']), spec['layer_size'])
     if target.stat().st_size != spec['layer_size']:
         raise ValueError('Unexpected Chrome layer size')
 
@@ -199,16 +216,16 @@ def prepare_bundle(folder, with_chrome=True, architecture='amd64', with_claude=F
             if key.endswith('_IMAGE'):
                 fetch(folder, image, architecture)
         for name, expected in packages.items():
-            download(f'https://dl-cdn.alpinelinux.org/alpine/v3.22/main/{alpine_arch}/' + name, folder / name, expected)
+            download_retry(f'https://dl-cdn.alpinelinux.org/alpine/v3.22/main/{alpine_arch}/' + name, folder / name, expected)
         validate(folder, values, architecture)
     if with_chrome and architecture == 'arm64':
         if with_claude:
             for spec, url in native_apps.keyring_packages():
-                download(url, folder / spec['sha256'], spec['sha256'], size=spec['size'])
+                download_retry(url, folder / spec['sha256'], spec['sha256'], size=spec['size'])
         for name in ('chrome', 'claude') if with_claude else ('chrome',):
             spec, url = native_apps.package(name)
             target = folder / spec['sha256']
-            download(url, target, spec['sha256'], size=spec['size'])
+            download_retry(url, target, spec['sha256'], size=spec['size'])
             if target.stat().st_size != spec['size']:
                 raise ValueError('Unexpected package size: ' + name)
     elif with_chrome:

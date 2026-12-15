@@ -43,6 +43,16 @@ Set-Location "source/$prefix" -ErrorAction Stop
 
 `resume_refused` 表示服务器拒绝续传。工具会丢弃该文件的残片，不自动重试；用户可确认后重新选择相同目录，缺失的文件从头下载。`download_incomplete` 时先检查剩余空间、权限、网络和并发下载。不要手动重命名残片，也不要把未校验的目录直接传入客机。
 
+## 没有 WSL 时
+
+在「工作区」页选择「没有 WSL？安装指南」，或在**以管理员身份打开的 PowerShell** 执行微软的安装命令：
+
+```powershell
+wsl --install --no-distribution
+```
+
+这一步安装 WSL 系统组件，Ubuntu 发行版由后续的 Harbor 专用环境步骤准备。若 Windows 提示重启，先保存工作再重启。回到普通 PowerShell，运行 `wsl --status` 检查状态，然后重新双击 `Harbor.cmd`，选择「准备专用环境」。已有可用 WSL 2 时跳过安装命令。若 WSL 未就绪，请先按 [Microsoft WSL 安装说明](https://learn.microsoft.com/windows/wsl/install)核对硬件虚拟化和系统功能。缺少管理员权限时，请由设备管理员安装 WSL。离线包可独立准备。
+
 ## 准备专用环境
 
 首次使用前需要一个专用 WSL 2 发行版 `AgentHarbor-Lab`。不必自行制作根文件系统：在「工作区」页选择「准备专用环境」，指定项目外、本机固定磁盘上的目录（至少 16 GiB 可用）。确认后启动器：
@@ -52,7 +62,7 @@ Set-Location "source/$prefix" -ErrorAction Stop
 3. 以 root 在其中运行[固定配置脚本](../tools/wsl_prepare.py)：从 Ubuntu 快照 `20261201T000000Z` 安装 `docker.io`、`docker-compose-v2`、`python3`、`curl`，创建无密码登录、无 sudo、属于 `docker` 组的普通用户 `harbor`，启用 systemd 管理的 Docker，并写入关闭 Windows 磁盘挂载与互操作的 `/etc/wsl.conf`。日志留在客机 `/var/log/agent-harbor-provision.log`。
 4. 停止该发行版，使设置生效。完成后用「查看实验环境状态」应显示已停止；新建工作区时勾选「允许本次唤醒」。
 
-前提：Windows 10 22H2 / 11 x64，已启用 WSL 2（PowerShell 运行 `wsl --status` 能返回结果）。不会安装或启用 WSL 功能、不使用 Docker Desktop、不改动其他发行版。若此前没有任何发行版，`AgentHarbor-Lab` 可能成为默认发行版。命令行等价：
+前提为 Windows 10 22H2 / 11 x64，已启用 WSL 2。缺少 WSL 时先走[系统安装步骤](#没有-wsl-时)。专用环境准备不使用 Docker Desktop、不改动其他发行版。若此前没有任何发行版，`AgentHarbor-Lab` 可能成为默认发行版。命令行等价：
 
 ```powershell
 py -3 -B tools/windows_workspace.py prepare-guest --folder D:\Labs --confirm

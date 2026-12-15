@@ -209,6 +209,26 @@ class PortableBundle(unittest.TestCase):
                 fetch_images.download('https://example.invalid', target, target.name, size=8388608)
             run.assert_not_called()
 
+    def test_webtop_retry_uses_same_digest_on_ghcr(self):
+        path = '/v2/linuxserver/webtop/blobs/sha256:' + 'a' * 64
+        target = Path('a' * 64)
+        failure = subprocess.CalledProcessError(22, ['curl'], output='429')
+        with patch.object(fetch_images, 'download', side_effect=[failure, None]) as download, \
+                patch.object(fetch_images.time, 'sleep') as sleep:
+            fetch_images.download_retry('https://lscr.io' + path, target, target.name, size=100)
+        self.assertEqual([call.args[:3] for call in download.call_args_list],
+                         [(host + path, target, target.name) for host in ('https://lscr.io', 'https://ghcr.io')])
+        sleep.assert_called_once_with(1)
+
+    def test_download_retry_leaves_hard_errors_visible(self):
+        for failure in (subprocess.CalledProcessError(22, ['curl'], output='404'),
+                        fetch_images.ResumeRefused('range'), ValueError('digest')):
+            with self.subTest(failure=failure), patch.object(fetch_images, 'download', side_effect=failure) as download, \
+                    patch.object(fetch_images.time, 'sleep') as sleep, self.assertRaises(type(failure)):
+                fetch_images.download_retry('https://example.invalid', Path('a'), 'a' * 64)
+            download.assert_called_once()
+            sleep.assert_not_called()
+
     def test_missing_bundle_is_read_only_and_redacted(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory) / 'private name'
