@@ -104,16 +104,16 @@ def download_plan(folder, architecture, profile, *, allow_missing=False):
 
 
 def download_summary(plan):
-    labels = {'base': '基础组件', 'chrome': 'Chrome', 'claude': 'Claude', 'keyring': '钥匙串'}
-    items = '、'.join(f'{labels[key]} {count} 个' for key, count in plan['missing'].items())
+    labels = {'base': 'base components', 'chrome': 'Chrome', 'claude': 'Claude', 'keyring': 'keyring'}
+    items = ', '.join(f'{labels[key]}: {count}' for key, count in plan['missing'].items())
     amount = (plan['estimated_bytes'] + 1024**2 - 1) // 1024**2
-    lines = ['待补齐：' + (items or '无'), f'预计下载 {amount} MiB。']
+    lines = ['Missing: ' + (items or 'none'), f'Estimated download: {amount} MiB.']
     if plan['partial_bytes']:
-        lines.append('已扣除可尝试续传的部分；服务器可能要求重新下载。')
+        lines.append('Parts that can be resumed are subtracted; the server may require a full download.')
     if plan['recoverable']:
-        lines.append(f'另有 {plan["recoverable"]} 个文件可在本地恢复。')
+        lines.append(f'{plan["recoverable"]} more files can be recovered locally.')
     if not plan['space_ok']:
-        lines.append('空间不足，请为下载额外预留 64 MiB 或更换目录。')
+        lines.append('Not enough space. Leave an extra 64 MiB for the download or choose another folder.')
     return '\n'.join(lines)
 
 

@@ -1,26 +1,26 @@
-# Harbor 常用操作面板
+# Harbor actions panel
 
-打开远程桌面后，点击 Selkies 的侧边栏把手，在原生设置列表顶部展开 **Harbor 常用操作**。Harbor 默认折叠，浏览器会记住选择；按 Esc 可折叠这一节。关闭 Selkies 侧边栏时，Harbor 一起隐藏，桌面上不保留悬浮按钮。内容随原生侧边栏滚动；若使用其他工具栏布局，先在 Selkies 布局菜单切回侧边栏。
+打开远程桌面后，点击 Selkies 的侧边栏把手，在原生设置列表顶部展开 **Harbor actions**。Harbor 默认折叠，浏览器会记住选择；按 Esc 可折叠这一节。关闭 Selkies 侧边栏时，Harbor 一起隐藏，桌面上不保留悬浮按钮。内容随原生侧边栏滚动；若使用其他工具栏布局，先在 Selkies 布局菜单切回侧边栏。
 
 面板提供：
 
 | 操作 | 行为 |
 | --- | --- |
-| 打开 Claude / 浏览器 | 切换到已有窗口；没有窗口时用项目的代理启动器打开 |
-| 安装 Claude / 浏览器 | 未安装时展示；下载并校验 `apps.lock.json` 的固定应用层，不覆盖已有目录 |
-| 配置钥匙串 | 已装 Claude 缺少 keyring 时展示；调用项目的固定版本安装脚本 |
-| 更新 Claude Desktop | 更新到 `claude-update.lock.json` 记录的验证版本，保留现有 PRoot 中的后装组件 |
-| 升级 Claude Code | 检测到独立 CLI 的原生安装时显示。确认后经桌面代理执行 `claude update`，沿用 CLI 设置中的发布通道 |
-| 终端、工作区 1 / 2 | 打开终端，或切换到浏览器 / Claude 工作区 |
-| 操作日志、第一次使用 | 查看进度、错误与新手提示 |
+| Open Claude / Open Chrome | 切换到已有窗口；没有窗口时用项目的代理启动器打开 |
+| Install Claude / Install Chrome | 未安装时展示；下载并校验 `apps.lock.json` 的固定应用层，不覆盖已有目录 |
+| Set up keyring | 已装 Claude 缺少 keyring 时展示；调用项目的固定版本安装脚本 |
+| Update Claude Desktop | 更新到 `claude-update.lock.json` 记录的验证版本，保留现有 PRoot 中的后装组件 |
+| Update Claude Code | 检测到独立 CLI 的原生安装时显示。确认后经桌面代理执行 `claude update`，沿用 CLI 设置中的发布通道 |
+| Terminal, Workspace 1 / 2 | 打开终端，或切换到浏览器 / Claude 工作区 |
+| Activity log, First time here | 查看进度、错误与新手提示 |
 
 操作通过当前桌面的控制权限执行，不需要桌面 sudo 或宿主 Docker 权限。只读 viewer 无法调用这些操作。面板独立于通知开关，无需开启浏览器通知。
 
 ## 新用户第一次使用
 
 1. 管理员按[复刻指南](REPRODUCE.md)填写自己的代理参数，运行 `prepare.py`，启动容器并配置自己的 SSH / Tailscale 访问。面板不负责主机依赖、代理服务器或 tailnet 登录。
-2. 用管理员给出的 HTTPS 桌面地址进入。打开 Selkies 侧边栏，展开 **Harbor 常用操作**，点 **安装浏览器**，确认后等待完成。下载走桌面既有代理；面板与脚本都不会建立直连后备。
-3. 点 **打开浏览器**。需要 Claude 时再点 **安装 Claude**，其中包含钥匙串组件安装。首次安装仍是固定的 PRoot 基线；需要增量更新时另点 **更新 Claude**。
+2. 用管理员给出的 HTTPS 桌面地址进入。打开 Selkies 侧边栏，展开 **Harbor actions**，点 **Install Chrome**，确认后等待完成。下载走桌面既有代理；面板与脚本都不会建立直连后备。
+3. 点 **Open Chrome**。需要 Claude 时再点 **Install Claude**，其中包含钥匙串组件安装。首次安装仍是固定的 PRoot 基线；需要增量更新时另点 **Update Claude Desktop**。
 4. 打开 Claude，按远程桌面提示设置非空钥匙串密码，然后自行登录。退出再打开，检查登录状态。完整宿主重启后的钥匙串解锁仍待验收。
 5. 项目放在 `/config/projects`；上传、下载见[文件管理器](FILES-NOTIFICATIONS.md)。面板展开状态保存在访问端浏览器，应用和项目状态保存在远程 `/config`。
 

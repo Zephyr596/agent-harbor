@@ -91,7 +91,7 @@ def setup_dialog(replacing=False, prepared=None, recovery=None):
     if selection is None:
         if replacing or recovery:
             return None
-        raise OpenError('cancelled', '已取消，未创建客机。')
+        raise OpenError('cancelled', 'Cancelled. No guest was created.')
     if replacing:
         return egress_payload(selection)
     if recovery == 'configure':
@@ -99,13 +99,13 @@ def setup_dialog(replacing=False, prepared=None, recovery=None):
     elif prepared:
         selection = {'folder': str(prepared), 'values': selection}
     if not isinstance(selection, dict) or (recovery != 'configure' and not isinstance(selection.get('folder'), str)):
-        raise Error('没有选择离线包目录。')
+        raise Error('No offline bundle folder was chosen.')
     folder = None if recovery == 'configure' else Path(selection['folder'])
     values = selection.get('values')
     if folder is not None and (not folder.is_absolute() or not folder.is_dir()):
-        raise Error('请选择有效的离线包目录。')
+        raise Error('Choose a valid offline bundle folder.')
     if not isinstance(values, dict) or values.keys() != visible.keys() | {'EGRESS_SERVER_IP', 'SS_PASSWORD', 'EXPECTED_EGRESS_IP'}:
-        raise Error('配置字段异常，未创建客机。')
+        raise Error('Invalid configuration fields. No guest was created.')
     try:
         harbor.validate(defaults | values)
     except harbor.Failure as error:
@@ -116,18 +116,18 @@ def setup_dialog(replacing=False, prepared=None, recovery=None):
 def egress_payload(values):
     if (not isinstance(values, dict) or values.keys() != change_egress.FIELDS
             or not all(isinstance(value, str) for value in values.values())):
-        raise Error('出口字段错误，未提交变更。')
+        raise Error('Invalid egress fields. Nothing was changed.')
     try:
         harbor.validate(read_env(ROOT / '.env.example') | values)
     except harbor.Failure as error:
-        raise Error('出口参数无效，未提交变更。') from error
+        raise Error('Invalid egress settings. Nothing was changed.') from error
     return json.dumps(values).encode()
 
 
 def keyring_reply(request):
     match = re.fullmatch(rb'(create|unlock) ([0-9a-f]{32})\n', request)
     if not match:
-        raise Error('无法识别钥匙串请求，已停止交互。')
+        raise Error('Unrecognized keyring request. Interaction stopped.')
     answer = None
     try:
         result = subprocess.run(['/usr/bin/osascript', '-l', 'JavaScript', str(ROOT / 'mac/Keyring.js'),
@@ -138,7 +138,7 @@ def keyring_reply(request):
     except (KeyboardInterrupt, OSError, subprocess.SubprocessError, ValueError):
         pass
     if answer is None:
-        print('已取消或无法安全输入密码，未解锁 Claude。', file=sys.stderr)
+        print('Cancelled, or the password could not be entered safely. Claude was not unlocked.', file=sys.stderr)
     return match[2] + b' ' + json.dumps(answer).encode() + b'\n'
 
 
@@ -190,12 +190,12 @@ def dialog_loop(session):
         except KeyboardInterrupt:
             if session.disconnect():
                 return
-            print('应用仍在运行，请先保存工作并正常退出应用。', flush=True)
+            print('Apps are still running. Save your work and quit the apps normally first.', flush=True)
 
 
 def bundle_files(folder):
     if not folder.is_absolute() or folder.resolve() != folder or folder.is_relative_to(ROOT):
-        raise Error('请使用项目外的离线目录绝对路径。')
+        raise Error('Use an absolute path to an offline folder outside the project.')
     return bundle_check.verified_files(folder, 'arm64', 'desktop')
 
 
@@ -216,7 +216,7 @@ def transfer(stream, files, backup=None):
                 current = os.fstat(source.fileno())
                 if (not os.path.samestat(current, verified) or current.st_ctime_ns != verified.st_ctime_ns
                         or not re.fullmatch(r'harbor-private-[0-9a-f]{64}\.tar', path.name)):
-                    raise Error('备份已变化，停止传输。')
+                    raise Error('The backup changed. Transfer stopped.')
                 entry = tarfile.TarInfo(path.name)
                 entry.size, entry.mode = current.st_size, 0o600
                 archive.addfile(entry, source)
@@ -246,14 +246,14 @@ def local_certificate(port):
 def public_key(line):
     fields = line.split()
     if len(fields) < 2 or fields[0] != 'ssh-ed25519' or not re.fullmatch('[A-Za-z0-9+/=]+', fields[1]):
-        raise Error('客机公钥格式无效。')
+        raise Error('Invalid guest public key format.')
     return ' '.join(fields[:2])
 
 
 class Workspace:
     def __init__(self, state, profile):
         if not re.fullmatch('harbor-[a-f0-9]{12}', profile):
-            raise Error('工作空间标识异常。')
+            raise Error('Invalid workspace identifier.')
         self.state = state
         self.profile = profile
         self.env = environment(state)
@@ -275,7 +275,7 @@ class Workspace:
 
     def create(self):
         if self.profile in inventory(self.env) or self.config.parent.exists() or self.ssh_config.parent.exists():
-            raise Error('拒绝接管已有客机。')
+            raise Error('Refusing to take over an existing guest.')
         subprocess.run(['colima', 'start', '-p', self.profile, *START], check=True, env=self.env, stdin=subprocess.DEVNULL)
         public = self.bootstrap('set -eu; umask 077; mkdir .harbor-identity; '
                                 'ssh-keygen -q -t ed25519 -N "" -f .harbor-identity/identity; '
@@ -303,7 +303,7 @@ class Workspace:
                                      '-I', self.profile, '-n', 'harbor-local', '-s', output.name],
                                     input=f'{nonce}\n{key}\n', text=True, capture_output=True, timeout=10)
         if result.returncode:
-            raise OpenError('identity', '客机身份签名不匹配，拒绝连接。')
+            raise OpenError('identity', 'Guest identity signature does not match. Connection refused.')
         with tempfile.NamedTemporaryFile(dir=self.state, mode='w') as hosts:
             hosts.write(f'{self.profile} {key}\n')
             hosts.flush()
@@ -313,19 +313,19 @@ class Workspace:
     def pinned_status(self):
         status = inventory(self.env).get(self.profile)
         if status not in ('Running', 'Stopped') or offline.digest(self.config) != (self.state / 'config.sha256').read_text():
-            raise OpenError('identity', '客机不存在或配置已改变，不会重建或接管。')
+            raise OpenError('identity', 'The guest does not exist or its configuration changed. It will not be rebuilt or taken over.')
         return status
 
     def first_boot(self):
         self.create()
         try:
             if not self.check():
-                raise Error('新建客机意外停止，未导入工作空间。')
+                raise Error('The new guest stopped unexpectedly. The workspace was not imported.')
             return
         except GuestTimeout:
-            print('首次连接超时，正在核对空白客机与系统初始化状态…', flush=True)
+            print('First connection timed out. Checking the blank guest and system initialization…', flush=True)
         if self.pinned_status() != 'Running':
-            raise Error('首次启动状态已改变，未执行恢复。')
+            raise Error('First-start state changed. Recovery was not run.')
         self.authenticate()
         probe = ('set -eu; test "$(pwd)" = "$HOME"; test ! -e harbor-local; test ! -L harbor-local; '
                  'staging=$(find . -maxdepth 1 -name ".harbor-import.*" -print -quit); test -z "$staging"; '
@@ -337,13 +337,13 @@ class Workspace:
         try:
             recovery = self.bootstrap(probe)
         except (subprocess.SubprocessError, OSError) as error:
-            raise Error('无法确认空白客机初始化失败，未重启。请检查 status。') from error
+            raise Error('Could not confirm that blank guest initialization failed, so it was not restarted. Check status.') from error
         if recovery != 'empty-failed-boot\n' or self.pinned_status() != 'Running':
-            raise Error('空白客机状态不匹配，未执行恢复。')
-        print('空白客机初始化失败，正在重启一次并重新验证身份，不会删除数据。', flush=True)
+            raise Error('Blank guest state does not match. Recovery was not run.')
+        print('Blank guest initialization failed. Restarting once and verifying identity again; no data is deleted.', flush=True)
         subprocess.run(['colima', 'stop', self.profile], env=self.env, check=True, stdin=subprocess.DEVNULL, timeout=120)
         if self.pinned_status() != 'Stopped':
-            raise Error('未确认客机已停止，不继续启动。')
+            raise Error('Could not confirm the guest stopped. Not continuing startup.')
         self.check(start=True)
 
     def check(self, start=False):
@@ -357,14 +357,14 @@ class Workspace:
             self.guest('test "$(uname -m)" = aarch64 && ! grep -Eq " - (virtiofs|9p) " /proc/self/mountinfo && '
                        'test "$(docker version --format \'{{.Server.Version}} {{.Server.Arch}}\')" = "29.5.2 arm64"', timeout=30)
         except subprocess.TimeoutExpired as error:
-            raise GuestTimeout(f'客机 {self.profile} 身份已确认，但 SSH 会话或 Docker 检查超时。请检查客机启动状态，未继续操作。') from error
+            raise GuestTimeout(f'Guest {self.profile} identity confirmed, but the SSH session or Docker check timed out. Check the guest startup state. Nothing further was done.') from error
         return True
 
     def recovery_stage(self):
         command = BOOTSTRAP + ' inspect ' + offline.digest(ROOT / 'checksums.sha256')
         output = self.guest(command, capture_output=True, timeout=30).stdout
         if output not in (b'import\n', b'configure\n', b'install\n'):
-            raise Error('未确认安装阶段，请保留现场。')
+            raise Error('Install stage not confirmed. Leave everything as it is.')
         return output.decode().strip()
 
     def install(self, files, stdin, configuration=None, backup=None):
@@ -372,14 +372,14 @@ class Workspace:
                              capture_output=True, timeout=30).stdout == b'present\n'
         if not present:
             if files is None:
-                raise Error('客机导入目录已变化，未继续安装。')
-            print('正在传输校验过的模板和 ARM64 离线包…', flush=True)
+                raise Error('The guest import folder changed. Install did not continue.')
+            print('Transferring verified templates and the ARM64 offline bundle…', flush=True)
             command = BOOTSTRAP + ' restore ' + offline.digest(ROOT / 'checksums.sha256') if backup else IMPORT
             with subprocess.Popen(self.ssh(command), env=self.env, stdin=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
                 with process.stdin as stream:
                     transfer(stream, files, backup)
                 if process.wait():
-                    raise Error('导入失败，请先检查客机状态。')
+                    raise Error('Import failed. Check the guest state first.')
         self.guest(GUEST + 'test "$(sha256sum checksums.sha256 | cut -d" " -f1)" = ' + offline.digest(ROOT / 'checksums.sha256')
                    + ' && ./harbor doctor --static --json')
         self.guest(GUEST + 'python3 tools/bundle_check.py --arch arm64 --profile desktop "$HOME/harbor-local/images"',
@@ -387,7 +387,7 @@ class Workspace:
         if backup:
             marker = self.guest('cat harbor-local/restored.sha256', capture_output=True, timeout=10).stdout
             if marker != backup[0].stem.removeprefix('harbor-private-').encode() or self.recovery_stage() != 'install':
-                raise Error('未确认客机中的恢复记录。')
+                raise Error('Could not confirm the restore record in the guest.')
         elif configuration is not None:
             command = GUEST + 'test ! -e .env && ./harbor init --stdin --json'
             subprocess.run(self.ssh(command), env=self.env, input=configuration, capture_output=True, check=True, timeout=60)
@@ -403,32 +403,32 @@ class Workspace:
         command = GUEST + 'exec python3 tools/change_egress.py ' + operation
         result = subprocess.run(self.ssh(command), env=self.env, input=payload or b'', capture_output=True, timeout=480)
         if result.returncode or result.stdout != b'local-ready\n':
-            raise Error('出口操作未确认。请刷新状态，若切换中断，请先恢复上次出口。')
+            raise Error('Egress operation not confirmed. Refresh status; if the change was interrupted, restore the previous egress first.')
         self.ready()
-        print('本地检查通过。请单独检查公网出口后再登录。')
+        print('Local check passed. Check public egress separately before signing in.')
 
     def check_egress(self):
         result = subprocess.run(self.ssh(GUEST + './harbor doctor --experimental-arm64 --egress --json'),
                                 env=self.env, stdin=subprocess.DEVNULL, capture_output=True, timeout=210)
         if result.returncode not in (0, 1):
-            raise Error('无法连接客机完成出口检查。')
+            raise Error('Could not connect to the guest to finish the egress check.')
         report = json.loads(result.stdout)
         if not isinstance(report, dict):
-            raise Error('客机诊断结果格式异常。')
+            raise Error('Malformed guest diagnostics.')
         checks = report.get('checks', {})
         if report.get('command') != 'doctor' or report.get('mode') != 'egress' or not isinstance(checks, dict):
-            raise Error('未完成出口检查。请确认客机版本、部署和服务状态。')
+            raise Error('Egress check did not finish. Check the guest version, deployment and service status.')
         if checks.get('network_probes_allowed') is False:
-            raise EgressError('local', '本地隔离检查未通过，已跳过公网探测。')
+            raise EgressError('local', 'Local isolation check failed, so the public probe was skipped.')
         if checks.get('direct_public_blocked') is not True or checks.get('direct_drop_observed') is not True:
-            raise EgressError('direct', '未确认直连被阻止，请勿登录。检查防火墙和工作空间版本。')
+            raise EgressError('direct', 'Could not confirm direct connections are blocked. Do not sign in. Check the firewall and workspace version.')
         if checks.get('proxy_returns_public_ipv4') is not True:
-            raise EgressError('proxy', '代理未返回有效公网 IPv4。请核对代理配置、DNS 和连通性。')
+            raise EgressError('proxy', 'The proxy did not return a valid public IPv4. Check proxy configuration, DNS and connectivity.')
         if checks.get('expected_public_egress', True) is not True:
-            raise EgressError('mismatch', '代理出口与预期 IPv4 不一致，请勿登录。')
+            raise EgressError('mismatch', 'Proxy egress does not match the expected IPv4. Do not sign in.')
         if result.returncode or report.get('ok') is not True or checks.get('egress') is not True or not all(
                 value is True for value in checks.values()):
-            raise Error('出口检查未完整通过，请勿登录。')
+            raise Error('Egress check did not fully pass. Do not sign in.')
         return 'matched' if 'expected_public_egress' in checks else 'unspecified'
 
     def local_probe(self):
@@ -437,7 +437,7 @@ class Workspace:
                                          '/opt/agent-harbor/notifications/manage.py status'),
                                 env=self.env, capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
         if result.returncode == 255:
-            raise Error('客机连接中断。')
+            raise Error('Guest connection lost.')
         if result.returncode:
             return False
         diagnostic, desktop = map(json.loads, result.stdout.splitlines())
@@ -449,22 +449,22 @@ class Workspace:
         result = subprocess.run(self.ssh(GUEST + './harbor start --experimental-arm64 --json'),
                                 env=self.env, stdin=subprocess.DEVNULL, capture_output=True, timeout=180)
         if result.returncode not in (0, 1):
-            raise OpenError('unconfirmed', '无法确认启动结果，请先核对状态。')
+            raise OpenError('unconfirmed', 'Could not confirm the startup result. Check status first.')
         report = json.loads(result.stdout)
         if not isinstance(report, dict) or report.get('command') != 'start':
-            raise OpenError('unconfirmed', '无法确认启动结果，请先核对状态。')
+            raise OpenError('unconfirmed', 'Could not confirm the startup result. Check status first.')
         if (not result.returncode and report.get('ok') is True
                 and report.get('services') == dict.fromkeys(harbor.SERVICES, 'running')):
             return
         if result.returncode == 1 and report.get('ok') is False:
             reason = report.get('error')
             if reason == 'native_firewall':
-                raise OpenError('firewall', '防火墙未就绪或规则不符，已停止后续启动。')
+                raise OpenError('firewall', 'The firewall is not ready or its rules do not match. Startup stopped.')
             if reason in ('native_policy', 'integrity', 'drift', 'changed'):
-                raise OpenError('policy', '工作空间版本或隔离配置不匹配，请保留原环境。')
+                raise OpenError('policy', 'Workspace version or isolation configuration does not match. Keep the original environment.')
             if reason in ('native_start', 'incomplete', 'startup'):
-                raise OpenError('services', '底座启动未完成，请检查整组服务的状态。')
-        raise OpenError('unconfirmed', '无法确认启动结果，请先核对状态。')
+                raise OpenError('services', 'Base services did not finish starting. Check the status of the whole service group.')
+        raise OpenError('unconfirmed', 'Could not confirm the startup result. Check status first.')
 
     def ready(self):
         deadline = time.monotonic() + 90
@@ -472,7 +472,7 @@ class Workspace:
             if self.local_probe():
                 return
             if time.monotonic() >= deadline:
-                raise OpenError('desktop', '桌面未通过本机检查，未开放入口。')
+                raise OpenError('desktop', 'The desktop failed the local check, so the entry was not opened.')
             time.sleep(2)
 
     def display(self, port, browser, links, dialog=False, manager=None):
@@ -491,22 +491,22 @@ class Workspace:
             try:
                 for attempt in range(50):
                     if process.poll() is not None:
-                        raise OpenError('connection', '启动器未连接，请检查已有会话和端口。')
+                        raise OpenError('connection', 'The launcher is not connected. Check existing sessions and ports.')
                     try:
                         certificate = local_certificate(port)
                     except OSError:
                         time.sleep(0.2)
                         continue
                     if certificate != expected:
-                        raise OpenError('certificate', '本机入口证书与客机不一致。')
+                        raise OpenError('certificate', 'The local entry certificate does not match the guest.')
                     if self.guest(GUEST + 'if test -S .harbor/native-panel/launch.sock; then echo ready; fi',
                                   capture_output=True, timeout=10).stdout == b'ready\n':
                         break
                     time.sleep(0.2)
                 else:
-                    raise OpenError('connection', '面板未就绪。')
+                    raise OpenError('connection', 'The panel is not ready.')
                 url = f'https://127.0.0.1:{port}/'
-                print('本机桌面：' + url, flush=True)
+                print('Local desktop: ' + url, flush=True)
                 if browser:
                     subprocess.run(['/usr/bin/open', url], check=True)
                 if dialog:
@@ -516,7 +516,7 @@ class Workspace:
                     else:
                         dialog_loop(session)
                 if process.wait():
-                    raise Error('本机入口断开，请先检查工作空间状态。')
+                    raise Error('The local entry disconnected. Check the workspace status first.')
             finally:
                 if process.poll() is None:
                     process.terminate()
@@ -524,10 +524,10 @@ class Workspace:
 
 def execute(args):
     if platform.system() != 'Darwin' or platform.machine() != 'arm64' or not os.getuid():
-        raise Error('仅适用于 Apple Silicon Mac 的普通用户。')
+        raise Error('Only for a regular user on an Apple Silicon Mac.')
     state = args.state_dir
     if (state.resolve() != state or state.is_relative_to(ROOT) or not re.fullmatch(r'/[\w./-]+', str(state))):
-        raise Error('状态目录须为项目外的独立绝对路径，不含链接或空格。')
+        raise Error('The state folder must be a separate absolute path outside the project, without links or spaces.')
     if args.action == 'dashboard':
         for _ in package_release.public_files(ROOT):
             pass
@@ -550,23 +550,23 @@ def execute(args):
     restoring = args.action == 'restore-backup'
     creating = args.action == 'create' or (args.action == 'open' and not state.exists()) or (restoring and not args.retry)
     if creating and state.exists():
-        raise Error('状态目录已存在，拒绝覆盖。请检查 status。')
+        raise Error('The state folder already exists; refusing to overwrite it. Check status.')
     if not creating and not state.exists():
-        raise Error('没有已管理的本机工作空间。')
+        raise Error('No managed local workspace.')
     managed = getattr(args, 'managed', False)
     if args.action == 'open' and not (managed and args.setup_dialog) and not sys.stdin.isatty():
-        raise Error('打开工作空间需要交互终端。')
+        raise Error('Opening the workspace needs an interactive terminal.')
     for tool in ('colima', 'docker', 'ssh'):
         if not shutil.which(tool):
-            raise Error('缺少本机工具：' + tool)
+            raise Error('Missing local tool: ' + tool)
     if args.action != 'diagnose' and colima_blocker(state):
-        raise Error('无法确认 Colima 0.10.3，请核对本机工具和版本。')
+        raise Error('Could not confirm Colima 0.10.3. Check local tools and versions.')
     if creating or restoring or args.action == 'resume':
         for _ in package_release.public_files(ROOT):
             pass
     if restoring:
         if not managed:
-            raise Error('恢复需要在管理窗口单独确认。')
+            raise Error('Restore must be confirmed separately in the launcher window.')
         with mac_dashboard.progress('check-backup'):
             info = args.archive.lstat()
             result = private_check.check(ROOT, args.archive, native=True)
@@ -583,21 +583,21 @@ def execute(args):
             return None
     if creating:
         if shutil.disk_usage(Path.home()).free < 16 * 1024**3:
-            raise Error('首次创建需要至少 16 GiB 可用空间。')
+            raise Error('First creation needs at least 16 GiB of free space.')
         if args.action == 'open':
             if args.setup_dialog:
                 args.offline, configuration = setup_dialog(prepared=getattr(args, 'prepared', None))
             else:
-                if input('将新建实验客机（3 CPU、4 GiB 内存），首次初始化需要网络。输入 YES 继续：') != 'YES':
-                    raise Error('未创建客机。')
-                args.offline = Path(input('已准备的 ARM64 离线包绝对路径：').strip()).expanduser().resolve()
+                if input('A new experimental guest will be created (3 CPUs, 4 GiB memory); first initialization needs the network. Type YES to continue: ') != 'YES':
+                    raise Error('No guest was created.')
+                args.offline = Path(input('Absolute path of the prepared ARM64 offline bundle: ').strip()).expanduser().resolve()
         if not restoring:
             files = bundle_files(args.offline)
         state.mkdir(mode=0o700)
         (state / 'docker').mkdir(mode=0o700)
         (state / 'profile').write_text('harbor-' + secrets.token_hex(6))
     if state.stat().st_uid != os.getuid() or state.stat().st_mode & 0o077:
-        raise Error('本机状态目录必须私有。')
+        raise Error('The local state folder must be private.')
     workspace = Workspace(state, (state / 'profile').read_text())
     pending = state / 'installing.sha256'
     with (state / 'profile').open() as lock, ExitStack() as progress:
@@ -625,11 +625,11 @@ def execute(args):
                 return mac_dashboard.snapshot(vm, busy) | {'installation': stage if matches or recovery else 'version_mismatch'}
             if restoring:
                 if not recovery or recovery[1] != restore_id:
-                    raise Error('仅允许继续原备份的恢复。')
+                    raise Error('Only the restore of the original backup can be continued.')
             elif args.action not in ('status', 'stop') and (not matches or args.action != 'resume'):
-                raise Error('首次安装未结束，请使用原版启动器核对状态后继续安装。')
+                raise Error('The first install has not finished. Use the original launcher to check status, then continue the install.')
         elif restoring or (managed and args.action == 'resume'):
-            raise Error('未找到对应的首次安装记录。')
+            raise Error('No matching first-install record found.')
         if args.action == 'change-egress':
             if managed:
                 configuration = setup_dialog(replacing=True)
@@ -638,32 +638,32 @@ def execute(args):
             else:
                 raw = sys.stdin.buffer.read(4097)
                 if len(raw) > 4096:
-                    raise Error('出口配置过长。')
+                    raise Error('Egress configuration is too long.')
                 configuration = egress_payload(json.loads(raw))
         if managed:
             progress.enter_context(mac_dashboard.progress('create' if creating and not restoring else args.action))
         if creating:
-            print('新建专用客机：' + workspace.profile + '。Colima 初始化系统可能需要联网，请等待。', flush=True)
+            print('Creating dedicated guest: ' + workspace.profile + '. Colima system initialization may use the network; please wait.', flush=True)
             workspace.first_boot()
         if args.action == 'status' and not (state / 'config.sha256').is_file():
             print(json.dumps({'vm': 'unverified', 'profile': workspace.profile}))
             return
         if not creating and not workspace.check(start=args.action in ('open', 'resume', 'restore-backup')):
             if restoring:
-                raise Error('恢复客机未就绪。')
+                raise Error('The restore guest is not ready.')
             if args.action == 'diagnose':
                 return mac_dashboard.snapshot('stopped', busy)
             if args.action in ('check-egress', 'resources', 'change-egress', 'restore-egress', 'backup'):
-                raise Error('客机已停止，请先打开工作空间。')
+                raise Error('The guest is stopped. Open the workspace first.')
             print(json.dumps({'vm': 'stopped', 'profile': workspace.profile}))
             return
         if args.action == 'backup':
             try:
                 private_export.receive(workspace, args.destination, state)
             except (OSError, ValueError, subprocess.SubprocessError) as error:
-                raise Error('未确认导出。请检查工作空间状态、版本、目录权限和两端磁盘空间。服务可能已停止。') from error
+                raise Error('Export not confirmed. Check workspace status, version, folder permissions and disk space on both sides. Services may be stopped.') from error
             if not managed:
-                print('私有备份已校验并导出，桌面服务已停止，客机仍在运行。')
+                print('Private backup verified and exported. Desktop services are stopped; the guest is still running.')
             return True
         if args.action in ('change-egress', 'restore-egress'):
             workspace.change_egress(configuration)
@@ -678,7 +678,7 @@ def execute(args):
                     return workspace.guest(command, capture_output=True, timeout=60).stdout
                 workspace.guest(command, timeout=180)
             except subprocess.CalledProcessError as error:
-                raise Error('资源采样未完成，请检查 status，确认应用未中途退出且客机支持原生采样。') from error
+                raise Error('Resource sampling did not finish. Check status, and confirm apps did not quit midway and the guest supports native sampling.') from error
             return
         if creating or restoring or args.action == 'resume':
             if not creating and not restoring:
@@ -691,14 +691,14 @@ def execute(args):
                         return
                     args.offline, configuration = selection
                     if workspace.recovery_stage() != stage:
-                        raise Error('安装阶段已变化，请重新检查。')
+                        raise Error('The install stage changed. Check again.')
                     progress.enter_context(mac_dashboard.progress('resume'))
                 if stage == 'import' or (stage == 'configure' and not managed):
                     files = bundle_files(args.offline)
             if restoring:
                 stage = workspace.recovery_stage()
                 if stage not in ('import', 'install') or (creating and stage != 'import'):
-                    raise Error('客机不是空白或已恢复状态。')
+                    raise Error('The guest is neither blank nor restored.')
                 workspace.install(files if stage == 'import' else None, False, backup=backup)
             else:
                 workspace.install(files, args.stdin, configuration)
@@ -708,7 +708,7 @@ def execute(args):
             if restoring:
                 return 'ready'
             if args.action != 'open':
-                print('本机工作空间就绪。双击 mac/Harbor.command 打开。')
+                print('Local workspace ready. Double-click mac/Harbor.command to open it.')
                 return
         if args.action == 'stop':
             workspace.guest(GUEST + './harbor stop --experimental-arm64 --json && active=$(docker ps -q) && test -z "$active"')
@@ -721,7 +721,7 @@ def execute(args):
                 return mac_dashboard.snapshot('running', busy)
             if args.action == 'status':
                 print(json.dumps({'vm': 'running', 'profile': workspace.profile, 'workspace': 'unverified'}))
-            raise Error('无法核验客机内工作空间。请检查首次安装是否完成。')
+            raise Error('Could not verify the workspace in the guest. Check whether the first install finished.')
         status = json.loads(result.stdout)
         if args.action == 'diagnose':
             return mac_dashboard.snapshot('running', busy, status, workspace.local_probe)
@@ -731,7 +731,7 @@ def execute(args):
         if status.get('egress_change') == 'pending':
             if managed:
                 return
-            raise Error('出口切换中断，请先恢复上次出口。')
+            raise Error('The egress change was interrupted. Restore the previous egress first.')
         if set(status['services'].values()) != {'running'}:
             workspace.start_services()
         workspace.ready()
@@ -791,15 +791,15 @@ def main():
                 parser.exit(1)
         elif args.action == 'check-egress':
             result = execute(args)
-            print('代理公网 IPv4 可用，直连测试被阻止。' + ('预期出口匹配。' if result == 'matched' else '未指定预期出口。'))
+            print('Proxy public IPv4 works and the direct test was blocked. ' + ('Expected egress matches.' if result == 'matched' else 'No expected egress set.'))
         else:
             execute(args)
     except BlockingIOError:
-        parser.exit(1, '启动器或管理操作仍在运行。先正常退出应用和启动器，再尝试停机。\n')
+        parser.exit(1, 'The launcher or a management operation is still running. Quit apps and the launcher normally first, then try stopping.\n')
     except Error as error:
         parser.exit(1, str(error) + '\n')
     except (KeyboardInterrupt, EOFError, ValueError, OSError, KeyError, IndexError, subprocess.SubprocessError):
-        parser.exit(1, '操作未完成。请核对离线包、权限和 status，不会自动重试或删除客机。\n')
+        parser.exit(1, 'The operation did not finish. Check the offline bundle, permissions and status. It will not retry or delete the guest automatically.\n')
 
 
 if __name__ == '__main__':

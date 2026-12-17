@@ -1,6 +1,6 @@
 # Claude Desktop 原地升级
 
-日常使用可通过 **Harbor → 更新 Claude Desktop** 安装 `claude-update.lock.json` 锁定的版本。面板会校验安装包、检查依赖、创建私密备份，再原地安装。遇到维护脚本或依赖变化会停止。面板接入、进度和恢复说明见 [常用操作面板](DESKTOP-CONTROLS.md)。以下步骤可用于审核新版本或手动维护。
+日常使用可通过 **Harbor → Update Claude Desktop** 安装 `claude-update.lock.json` 锁定的版本。面板会校验安装包、检查依赖、创建私密备份，再原地安装。遇到维护脚本或依赖变化会停止。面板接入、进度和恢复说明见 [常用操作面板](DESKTOP-CONTROLS.md)。以下步骤可用于审核新版本或手动维护。
 
 维护已有沙盒时，优先更新现有 Debian PRoot 内的官方 `claude-desktop` 包。不要直接运行 `proot-apps update claude`：上游流程会先删除应用 rootfs，再下载新层，可能丢失后装的 Secret Service、开发工具入口和 `xdg-open` 修补。固定安装器的 `--replace` 也不是查找新版；它仍安装 `apps.lock.json` 中指定的层。
 

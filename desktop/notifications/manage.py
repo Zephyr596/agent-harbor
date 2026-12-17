@@ -44,10 +44,10 @@ def manage(action, expected, offline=False):
             else:
                 controls.perform(action)
         except Exception:
-            job.update(state='failed', message='CLI 操作失败，请检查安装与恢复状态。')
+            job.update(state='failed', message='CLI operation failed. Check install and recovery state.')
             raise
         else:
-            job.update(state='succeeded', message='CLI 操作完成，请核对应用。')
+            job.update(state='succeeded', message='CLI operation finished. Check the apps.')
         finally:
             controls.write_job(job)
 

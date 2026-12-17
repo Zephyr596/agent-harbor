@@ -127,8 +127,8 @@ def keyring_password(home, dialog=None):
     else:
         with warnings.catch_warnings():
             warnings.simplefilter('error', getpass.GetPassWarning)
-            password = checked_password(getpass.getpass('创建新的 Claude 钥匙串密码：' if create else '解锁 Claude 钥匙串：'))
-            if create and password != getpass.getpass('再次输入钥匙串密码：').encode():
+            password = checked_password(getpass.getpass('New Claude keyring password: ' if create else 'Unlock Claude keyring: '))
+            if create and password != getpass.getpass('Repeat keyring password: ').encode():
                 raise ValueError('Passwords differ')
     return password
 

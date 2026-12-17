@@ -27,7 +27,7 @@ def native_apps():
 
 def panel_request(action):
     if not native_apps() or action not in ('status', 'chrome', 'claude', 'links', 'disconnect'):
-        raise ValueError('不支持的原生操作。')
+        raise ValueError('Unsupported native operation.')
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as client:
             client.settimeout(2)
@@ -94,7 +94,7 @@ def i3(command):
     result = subprocess.run(['i3-msg', command], env=desktop_env(), check=True,
                             capture_output=True, text=True, timeout=5)
     if not all(item.get('success') for item in json.loads(result.stdout)):
-        raise RuntimeError('桌面未接受操作，请检查 i3 状态。')
+        raise RuntimeError('The desktop did not accept the operation. Check i3 state.')
 
 
 def state_dir():
@@ -168,7 +168,7 @@ def status():
     active = busy()
     if job and job['state'] == 'running' and not active:
         job['state'] = 'interrupted'
-        job['message'] = '操作中断，请查看日志后处理；不会自动重试。'
+        job['message'] = 'Operation interrupted. Check the log before acting; it will not retry automatically.'
     try:
         with (STATE / 'action.log').open('rb') as log:
             log.seek(0, 2)
@@ -193,14 +193,14 @@ def start(action):
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         os.chmod(lock.name, 0o600)
-        write_job({'action': action, 'state': 'running', 'started': int(time.time()), 'message': '正在执行…'})
+        write_job({'action': action, 'state': 'running', 'started': int(time.time()), 'message': 'Running…'})
         with (STATE / 'action.log').open('w') as output:
             os.chmod(output.name, 0o600)
             subprocess.Popen([sys.executable, str(Path(__file__).resolve()), action, str(lock.fileno())],
                              env=desktop_env(), stdin=subprocess.DEVNULL, stdout=output, stderr=output,
                              start_new_session=True, pass_fds=(lock.fileno(),))
     except BlockingIOError:
-        raise RuntimeError('已有操作正在执行，请等待完成。') from None
+        raise RuntimeError('Another operation is running. Wait for it to finish.') from None
     finally:
         lock.close()
 
@@ -208,42 +208,42 @@ def start(action):
 def perform(action):
     if action in ('connect-links', 'disconnect-links'):
         if not native_apps():
-            raise ValueError('仅支持原生应用。')
+            raise ValueError('Native apps only.')
         current = status()
         panel = current['panel']
         if not panel or panel['links'] == 'disabled':
-            raise ValueError('启动器未授权链接转发。')
+            raise ValueError('The launcher has not authorized link forwarding.')
         if (action == 'connect-links') == (panel['links'] in ('connecting', 'active')):
-            raise ValueError('链接状态已变更，请刷新后检查。')
+            raise ValueError('Link state changed. Refresh and check.')
         if action == 'connect-links' and (not current['desktop_ready'] or current['apps']['chrome']['first_run']
                                           or not all(current['apps'][app]['running'] for app in APP_CLASSES)):
-            raise ValueError('请先确认两个应用窗口均已打开。')
+            raise ValueError('First make sure both app windows are open.')
         if panel_request('links' if action == 'connect-links' else 'disconnect') != b'accepted':
-            raise ValueError('链接操作未确认，请先检查现有状态。')
-        return '已提交链接操作，请检查转发进程状态。'
+            raise ValueError('Link operation not confirmed. Check the current state first.')
+        return 'Link operation submitted. Check the forwarding process state.'
     if native_apps() and action in {'install-chrome', 'install-claude', 'setup-keyring', 'update-claude'}:
-        raise ValueError('ARM64 实验环境使用独立应用容器，不支持桌面内的 amd64 安装和更新。')
+        raise ValueError('The ARM64 lab uses separate app containers; amd64 install and update inside the desktop are not supported.')
     if action in {'open-browser', 'open-claude'}:
         name = 'chrome' if action == 'open-browser' else 'claude'
         current = status()
         if name == 'chrome' and current['apps']['chrome'].get('first_run'):
-            raise ValueError('请在桌面处理 Chrome 首次启动提示，不要重复启动。')
+            raise ValueError('Handle the Chrome first-run prompt on the desktop; do not launch it again.')
         if native_apps():
             if not current['apps'][name]['running']:
                 if not current.get('desktop_ready') or not current.get('panel'):
-                    raise ValueError('请先在客机连接原生启动器。')
+                    raise ValueError('Connect the native launcher in the guest first.')
                 result = panel_request(name)
                 if result == b'busy':
-                    raise ValueError('已有启动请求，请等待应用窗口或检查客机终端。')
+                    raise ValueError('A launch request is already pending. Wait for the app window or check the guest terminal.')
                 if result != b'accepted':
-                    raise ValueError('启动请求未确认，请先核对状态，不会自动重试。')
-                return '已提交启动请求。请在 Mac 密码窗口或客机终端解锁钥匙串。' if name == 'claude' and current['panel']['persistent'] else '已提交启动请求，请等待应用窗口。'
+                    raise ValueError('Launch request not confirmed. Check state first; it will not retry automatically.')
+                return 'Launch requested. Unlock the keyring in the Mac password window or the guest terminal.' if name == 'claude' and current['panel']['persistent'] else 'Launch requested. Wait for the app window.'
             i3('[class="^' + APP_CLASSES[name].replace('.', '[.]') + '$"] focus')
             return
         if not current['apps'][name]['installed']:
-            raise ValueError('请先完成应用安装；已有不完整目录需管理员检查。')
+            raise ValueError('Finish installing the app first; an existing incomplete folder needs an administrator to check it.')
         if current['apps'][name]['recovery']:
-            raise ValueError('Claude 更新尚未完成，请先查看日志并恢复。')
+            raise ValueError('The Claude update has not finished. Check the log and recover first.')
         if APP_CLASSES[name] in tree():
             i3('[class="^' + APP_CLASSES[name].replace('.', '[.]') + '$"] focus')
         else:
@@ -261,13 +261,13 @@ def perform(action):
     elif action == 'setup-keyring':
         app = status()['apps']['claude']
         if not app['installed'] or app['running'] or app['recovery']:
-            raise ValueError('先完成 Claude 安装/恢复并正常退出应用，再配置钥匙串。')
+            raise ValueError('Finish installing or recovering Claude and quit it normally before setting up the keyring.')
         subprocess.run(['/bin/bash', str(LIB / 'install-secret-service.sh')], check=True)
     elif action == 'update-claude':
         subprocess.run(['/usr/bin/python3', str(LIB / 'update-claude.py')], check=True)
     elif action == 'update-claude-code':
         if not claude_code_version():
-            raise ValueError('未检测到可更新的 Claude Code 原生安装。')
+            raise ValueError('No updatable native Claude Code install detected.')
         subprocess.run([str(HOME / '.local/bin/claude'), 'update'], cwd=HOME,
                        check=True, timeout=900)
     else:
@@ -279,11 +279,11 @@ def install(app, supervisor, api_prefix):
 
     def guard(request, mutation=False):
         if supervisor._viewer_ceiling(request):
-            raise web.HTTPForbidden(text='需要桌面控制权限')
+            raise web.HTTPForbidden(text='Desktop control permission required')
         if request.headers.get('Sec-Fetch-Site') in {'cross-site', 'same-site'}:
-            raise web.HTTPForbidden(text='需要同源访问')
+            raise web.HTTPForbidden(text='Same-origin access required')
         if mutation and (request.headers.get('X-Harbor-Action') != '1' or request.content_type != 'application/json'):
-            raise web.HTTPForbidden(text='需要面板操作请求')
+            raise web.HTTPForbidden(text='Panel operation request required')
 
     async def get_status(request):
         guard(request)
@@ -293,19 +293,19 @@ def install(app, supervisor, api_prefix):
         guard(request, mutation=True)
         data = await request.content.read(257)
         if len(data) > 256:
-            raise web.HTTPBadRequest(text='请求过大')
+            raise web.HTTPBadRequest(text='Request too large')
         try:
             value = json.loads(data)
             if not isinstance(value, dict) or set(value) != {'action'} or not isinstance(value['action'], str) or value['action'] not in ACTIONS:
                 raise ValueError()
         except (ValueError, UnicodeError):
-            raise web.HTTPBadRequest(text='未知操作')
+            raise web.HTTPBadRequest(text='Unknown operation')
         try:
             await asyncio.to_thread(start, value['action'])
         except RuntimeError as error:
             raise web.HTTPConflict(text=str(error))
         except (ValueError, OSError):
-            raise web.HTTPServiceUnavailable(text='无法启动操作，请检查桌面用户和安装工具。')
+            raise web.HTTPServiceUnavailable(text='Cannot start the operation. Check the desktop user and install tools.')
         return web.json_response({'accepted': True}, status=202, headers={'Cache-Control': 'no-store'})
 
     app.router.add_get(api_prefix + '/api/desktop-controls/status', get_status)
@@ -321,10 +321,10 @@ if __name__ == '__main__':
         try:
             if os.geteuid() == 0:
                 raise ValueError('Run as the ordinary desktop user')
-            message = perform(action) or ('Claude Code 更新检查完成。下次启动时会使用当前安装版本。'
-                       if action == 'update-claude-code' else '操作完成。打开应用后请检查界面。')
+            message = perform(action) or ('Claude Code update check finished. The installed version is used on next launch.'
+                       if action == 'update-claude-code' else 'Done. Open the app and check its interface.')
             job.update(state='succeeded', message=message)
         except Exception as error:
             print(str(error), flush=True)
-            job.update(state='failed', message='操作失败，请查看日志；不会自动重试。')
+            job.update(state='failed', message='Operation failed. Check the log; it will not retry automatically.')
         write_job(job)

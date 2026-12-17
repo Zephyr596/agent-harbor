@@ -303,7 +303,7 @@ docker() {
             run.assert_not_called()
             probe.side_effect = ['empty-failed-boot\n']
             status.side_effect = ['Running', 'Running', 'Running']
-            with self.assertRaisesRegex(mac.Error, '未确认客机已停止'):
+            with self.assertRaisesRegex(mac.Error, 'Could not confirm the guest stopped'):
                 self.workspace.first_boot()
             run.assert_called_once()
 
@@ -314,7 +314,7 @@ docker() {
         with patch.object(mac, 'inventory', return_value={self.profile: 'Running'}), \
                 patch.object(self.workspace, 'authenticate') as authenticate, \
                 patch.object(self.workspace, 'guest', side_effect=subprocess.TimeoutExpired('ssh', 30)) as guest:
-            with self.assertRaisesRegex(mac.Error, 'SSH 会话或 Docker 检查超时'):
+            with self.assertRaisesRegex(mac.Error, 'SSH session or Docker check timed out'):
                 self.workspace.check()
             authenticate.assert_called_once()
             guest.assert_called_once()
@@ -328,10 +328,10 @@ docker() {
                 self.assertEqual(self.workspace.check_egress(), 'matched' if change else 'unspecified')
             self.assertNotIn('synthetic-private', output.getvalue())
             self.assertEqual(run.call_args.args[0][-1], mac.GUEST + './harbor doctor --experimental-arm64 --egress --json')
-            for key, message in [('direct_public_blocked', '直连'), ('network_probes_allowed', '跳过'),
-                                 ('direct_drop_observed', '直连'),
-                                 ('proxy_returns_public_ipv4', '代理'), ('expected_public_egress', '不一致'),
-                                 ('egress', '未完整'), ('firewall_healthy', '未完整')]:
+            for key, message in [('direct_public_blocked', 'direct'), ('network_probes_allowed', 'skipped'),
+                                 ('direct_drop_observed', 'direct'),
+                                 ('proxy_returns_public_ipv4', 'proxy'), ('expected_public_egress', 'does not match'),
+                                 ('egress', 'did not fully pass'), ('firewall_healthy', 'did not fully pass')]:
                 run.return_value = subprocess.CompletedProcess([], 1, json.dumps(dict(report, checks=checks | {key: False})))
                 with self.assertRaisesRegex(mac.Error, message):
                     self.workspace.check_egress()
@@ -355,8 +355,8 @@ docker() {
 
     def test_egress_shortcut_cancel_and_missing_guest(self):
         supported = mac.platform.system() == 'Darwin' and mac.platform.machine() == 'arm64' and os.getuid()
-        refusal = '没有已管理' if supported else '仅适用于 Apple Silicon'
-        for answer, code, message in [('no', 0, '已取消'), ('CHECK', 1, refusal)]:
+        refusal = 'No managed' if supported else 'Only for a regular user on an Apple Silicon'
+        for answer, code, message in [('no', 0, 'Cancelled'), ('CHECK', 1, refusal)]:
             result = subprocess.run([ROOT / 'mac/Check-Egress.command', '--state-dir', self.state / 'absent'],
                                     input=answer + '\n', text=True, capture_output=True, timeout=10)
             self.assertEqual(result.returncode, code, result.stderr)
@@ -375,7 +375,7 @@ docker() {
                 patch.object(mac.Workspace, 'check', return_value=False) as check, \
                 patch.object(mac.Workspace, 'check_egress') as probe:
             mac.fcntl.flock(lock, mac.fcntl.LOCK_EX | mac.fcntl.LOCK_NB)
-            with self.assertRaisesRegex(mac.Error, '已停止'):
+            with self.assertRaisesRegex(mac.Error, 'is stopped'):
                 mac.execute(args)
             check.assert_called_once_with(start=False)
             probe.assert_not_called()
@@ -388,10 +388,10 @@ docker() {
                 mac.execute(args)
                 guest.assert_called_once_with(mac.GUEST + './harbor resources --experimental-arm64 --samples 5 --json', timeout=180)
                 guest.side_effect = subprocess.CalledProcessError(1, 'ssh')
-                with self.assertRaisesRegex(mac.Error, '资源采样未完成'):
+                with self.assertRaisesRegex(mac.Error, 'Resource sampling did not finish'):
                     mac.execute(args)
                 check.return_value = False
-                with self.assertRaisesRegex(mac.Error, '已停止'):
+                with self.assertRaisesRegex(mac.Error, 'is stopped'):
                     mac.execute(args)
                 self.assertEqual(guest.call_count, 2)
                 args.managed = True
@@ -466,7 +466,7 @@ docker() {
                 patch.object(subprocess, 'run') as run:
             process = start.return_value.__enter__.return_value
             process.poll.return_value = None
-            with self.assertRaisesRegex(mac.Error, '证书'):
+            with self.assertRaisesRegex(mac.Error, 'certificate'):
                 self.workspace.display(33093, True, False)
             process.terminate.assert_called_once()
             run.assert_not_called()

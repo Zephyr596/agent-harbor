@@ -131,8 +131,8 @@ class Panel:
 
     def serve(self, listener):
         listener.settimeout(1)
-        exit_hint = '在管理窗口断开连接（终端模式按 Ctrl+C）' if self.mac_dialog else '按 Ctrl+C 关闭启动器'
-        print('原生启动器已连接。请在桌面面板打开应用，退出应用后' + exit_hint + '。', file=sys.stderr, flush=True)
+        exit_hint = 'disconnect in the launcher window (Ctrl+C in terminal mode)' if self.mac_dialog else 'press Ctrl+C to close the launcher'
+        print('Native launcher connected. Open apps from the desktop panel; after quitting them, ' + exit_hint + '.', file=sys.stderr, flush=True)
         while True:
             try:
                 self.refresh()
@@ -155,7 +155,7 @@ class Panel:
                 self.refresh()
                 if not self.children:
                     return
-                print('应用仍在运行，请先保存工作并正常退出应用。', flush=True)
+                print('Apps are still running. Save your work and quit the apps normally first.', flush=True)
 
 
 def run(folder, persistent, allow_links, mac_dialog=False):
@@ -202,4 +202,4 @@ if __name__ == '__main__':
         os.umask(0o077)
         run(args.offline, args.persistent_profile, args.allow_links, args.mac_dialog)
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError, harbor.Failure):
-        parser.exit(1, '无法连接原生启动器。请检查桌面版本、客机权限、终端和已有启动器。\n')
+        parser.exit(1, 'Cannot connect to the native launcher. Check the desktop version, guest permissions, the terminal and any existing launcher.\n')

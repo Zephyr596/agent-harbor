@@ -114,7 +114,7 @@ class WindowsWorkspace(unittest.TestCase):
             check.assert_not_called()
             dashboard = runpy.run_path(str(ROOT / 'tools/windows_dashboard.pyw'))
             message = dashboard['summary']({'error': 'session_unconfirmed', 'stage': failure.exception.stage})
-            self.assertIn('隧道 DNS', message)
+            self.assertIn('tunneled DNS', message)
             self.assertNotIn('private-error', message)
             self.assertNotIn('private-error', dashboard['summary']({'error': 'session_unconfirmed', 'stage': 'private-error'}))
 
@@ -137,11 +137,11 @@ class WindowsWorkspace(unittest.TestCase):
                 self.assertNotIn('private', json.dumps(report))
                 if payload == states:
                     self.assertEqual(report['recovery'], dict(offline='missing', connected='identity_present'))
-                    self.assertIn('原版本和出口设置', dashboard['summary'](report))
+                    self.assertIn('original version and egress settings', dashboard['summary'](report))
                 elif 'private' in payload.values():
                     self.assertEqual(report['error'], 'recovery_unconfirmed')
                 else:
-                    self.assertIn('勿覆盖', dashboard['summary'](report))
+                    self.assertIn('do not overwrite', dashboard['summary'](report))
 
     @unittest.skipIf(sys.platform == 'win32', 'Guest locking requires Unix')
     def test_recovery_inspects_without_repair_and_respects_lock(self):
@@ -1178,7 +1178,7 @@ class WindowsWorkspace(unittest.TestCase):
             self.assertTrue(result['ok'] and result['loopback'])
             self.assertFalse(result['deployment'])
             dashboard = runpy.run_path(str(ROOT / 'tools/windows_dashboard.pyw'))
-            self.assertIn('临时监听已结束', dashboard['summary'](result))
+            self.assertIn('temporary listener has ended', dashboard['summary'](result))
 
     def test_download_resume_refusal_is_redacted(self):
         with patch.object(sys, 'argv', ['windows_workspace.py', 'download', '--folder', 'private-name', '--confirm']), \
@@ -1241,14 +1241,14 @@ class WindowsWorkspace(unittest.TestCase):
         self.assertEqual(set(dashboard['LABELS']), windows.CHECKS)
         self.assertEqual(set(dashboard['ENGINE_LABELS']), windows.ENGINE_CHECKS)
         self.assertNotIn('private-name', dashboard['summary']({'error': 'private-name'}))
-        self.assertIn('未确认', dashboard['summary']({'container': True, 'ok': True}))
-        self.assertIn('清单为空', dashboard['summary']({'container': True, 'ok': True, 'cleaned': True}))
-        self.assertIn('未发现共享挂载', dashboard['summary']({'checks': self.checks | {'no_shared_mounts_seen': False}}))
+        self.assertIn('not confirmed', dashboard['summary']({'container': True, 'ok': True}))
+        self.assertIn('lists confirmed empty', dashboard['summary']({'container': True, 'ok': True, 'cleaned': True}))
+        self.assertIn('no shared mounts seen', dashboard['summary']({'checks': self.checks | {'no_shared_mounts_seen': False}}))
         receipt = dict(phases=guest.PHASES, cleaned=True)
-        self.assertIn('七阶段', dashboard['summary']({'ok': True, 'egress_lab': receipt}))
-        self.assertIn('未确认', dashboard['summary']({'ok': True, 'egress_lab': receipt | {'cleaned': False}}))
-        self.assertIn('未确认', dashboard['summary']({'ok': True, 'desktop_trial': {'desktop': True}}))
-        for state, label in [('window', '代理策略'), ('awaiting_consent', '未接受条款'), ('unknown', '未确认')]:
+        self.assertIn('Seven-stage', dashboard['summary']({'ok': True, 'egress_lab': receipt}))
+        self.assertIn('not confirmed', dashboard['summary']({'ok': True, 'egress_lab': receipt | {'cleaned': False}}))
+        self.assertIn('not confirmed', dashboard['summary']({'ok': True, 'desktop_trial': {'desktop': True}}))
+        for state, label in [('window', 'proxy policy'), ('awaiting_consent', 'terms were not accepted'), ('unknown', 'not confirmed')]:
             receipt = dict(desktop=True, cleaned=True, chrome=state)
             self.assertIn(label, dashboard['summary']({'ok': True, 'desktop_trial': receipt}))
         if sys.platform == 'win32':

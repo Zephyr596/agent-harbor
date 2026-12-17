@@ -155,7 +155,7 @@ def write_tree(archive, stage):
         if item.name in ('snapshot', 'snapshot/snapshot.json'):
             continue
         if (item.uid, item.gid) != (os.getuid(), os.getgid()):
-            raise snapshot.SnapshotError('请使用与原备份相同的普通用户 UID/GID。')
+            raise snapshot.SnapshotError('Use the same regular-user UID/GID as the original backup.')
         target = stage / item.name.removeprefix('snapshot/')
         if item.isdir():
             target.mkdir(mode=0o700)
@@ -182,12 +182,12 @@ def write_tree(archive, stage):
 
 def load(root, path, stage):
     if not os.geteuid():
-        raise snapshot.SnapshotError('请使用普通用户恢复，不要使用 root。')
+        raise snapshot.SnapshotError('Restore as a regular user, not root.')
     result = process(root, path, stage)
     if result == 'version_mismatch':
-        raise snapshot.SnapshotError('请使用导出时的同版源码恢复。')
+        raise snapshot.SnapshotError('Restore with the same-version source used at export.')
     if not isinstance(result, dict):
-        raise snapshot.SnapshotError('归档恢复失败，请核对原名、摘要、权限和剩余空间。')
+        raise snapshot.SnapshotError('Archive restore failed. Check the original name, digest, permissions and free space.')
     return result
 
 

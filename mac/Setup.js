@@ -2,26 +2,26 @@ ObjC.import('AppKit');
 
 function setupForm(defaults, replacing = false, resuming = false) {
     const alert = $.NSAlert.alloc.init;
-    alert.messageText = '创建 Agent Harbor 工作空间';
-    alert.informativeText = '将创建独立客机（3 CPU、4 GiB 内存），首次初始化可能联网。请使用自己的 Shadowsocks-2022 AES-128-GCM 出口，密钥将存入客机私有配置。';
+    alert.messageText = 'Create Agent Harbor workspace';
+    alert.informativeText = 'Creates a dedicated guest (3 CPUs, 4 GiB memory); first initialization may use the network. Use your own Shadowsocks-2022 AES-128-GCM egress. The key is stored in the guest\'s private configuration.';
     if (replacing) {
-        alert.messageText = '更换工作空间出口';
-        alert.informativeText = '请先保存工作。填写完整的新配置（不是原值）。将重建三个服务，保留资料和时区，客机仅保留上一份配置供恢复。不会自动测试公网。';
+        alert.messageText = 'Change workspace egress';
+        alert.informativeText = 'Save your work first. Enter the complete new configuration (not the old values). The three services are rebuilt; data and timezone are kept, and the guest keeps only the previous configuration for restoring. The public network is not tested automatically.';
     }
     if (resuming) {
-        alert.messageText = '继续 Agent Harbor 首次安装';
-        alert.informativeText = '已验证原客机，尚未写入代理配置。请填写独立出口参数，密钥将存入客机私有配置。';
+        alert.messageText = 'Continue Agent Harbor first install';
+        alert.informativeText = 'The original guest is verified; no proxy configuration has been written yet. Enter the independent egress settings. The key is stored in the guest\'s private configuration.';
     }
-    alert.addButtonWithTitle(replacing ? '更换并重启服务' : resuming ? '继续安装' : '创建并打开');
-    alert.addButtonWithTitle('取消');
+    alert.addButtonWithTitle(replacing ? 'Replace and restart services' : resuming ? 'Continue install' : 'Create and open');
+    alert.addButtonWithTitle('Cancel');
     const rows = [
-        ['EGRESS_SERVER_IP', '代理 IPv4', '服务器地址'],
-        ['EGRESS_SERVER_PORT', 'TCP 端口', '1–65535，不含 53'],
-        ['SS_PASSWORD', '代理密钥', '16 字节密钥的 Base64 编码'],
-        ['EXPECTED_EGRESS_IP', '预期出口 IPv4', '可选，用于手动检查出口'],
-        ['DNS_UPSTREAM_IP', '隧道内 DNS', 'IPv4 地址'],
-        ['DNS_UPSTREAM_PORT', 'DNS TCP 端口', '1–65535'],
-        ['SANDBOX_TZ', '桌面时区', '例如 Etc/UTC']
+        ['EGRESS_SERVER_IP', 'Proxy IPv4', 'Server address'],
+        ['EGRESS_SERVER_PORT', 'TCP port', '1–65535, not 53'],
+        ['SS_PASSWORD', 'Proxy key', 'Base64 of a 16-byte key'],
+        ['EXPECTED_EGRESS_IP', 'Expected egress IPv4', 'Optional, for checking egress'],
+        ['DNS_UPSTREAM_IP', 'Tunneled DNS', 'IPv4 address'],
+        ['DNS_UPSTREAM_PORT', 'DNS TCP port', '1–65535'],
+        ['SANDBOX_TZ', 'Desktop timezone', 'e.g. Etc/UTC']
     ];
     if (replacing) rows.pop();
     const view = $.NSView.alloc.initWithFrame($.NSMakeRect(0, 0, 430, rows.length * 34));
@@ -55,16 +55,16 @@ function fieldError(values) {
         if (key === 'EXPECTED_EGRESS_IP' && !values[key]) continue;
         const parts = values[key].split('.');
         if (parts.length !== 4 || !parts.every(part => /^(0|[1-9][0-9]{0,2})$/.test(part) && Number(part) <= 255)) {
-            return [key, '请检查 IPv4 地址，使用四段十进制数字。'];
+            return [key, 'Check the IPv4 address: four decimal numbers.'];
         }
     }
     for (const key of ['EGRESS_SERVER_PORT', 'DNS_UPSTREAM_PORT']) {
         if (!/^[1-9][0-9]{0,4}$/.test(values[key]) || Number(values[key]) > 65535 ||
-            (key === 'EGRESS_SERVER_PORT' && values[key] === '53')) return [key, '请检查 TCP 端口，代理端口不能为 53。'];
+            (key === 'EGRESS_SERVER_PORT' && values[key] === '53')) return [key, 'Check the TCP port. The proxy port cannot be 53.'];
     }
-    if (!/^[A-Za-z0-9+/]{22}==$/.test(values.SS_PASSWORD)) return ['SS_PASSWORD', '密钥须为 16 字节的 Base64 编码。'];
+    if (!/^[A-Za-z0-9+/]{22}==$/.test(values.SS_PASSWORD)) return ['SS_PASSWORD', 'The key must be Base64 of 16 bytes.'];
     if ('SANDBOX_TZ' in values && (!/^[a-zA-Z0-9_+/-]+$/.test(values.SANDBOX_TZ) || $.NSTimeZone.timeZoneWithName(values.SANDBOX_TZ).isNil())) {
-        return ['SANDBOX_TZ', '请填写有效时区，例如 Etc/UTC。'];
+        return ['SANDBOX_TZ', 'Enter a valid timezone, e.g. Etc/UTC.'];
     }
     return null;
 }
@@ -78,7 +78,7 @@ function run(args) {
     let folder;
     if (!replacing && !prepared) {
         folder = $.NSOpenPanel.openPanel;
-        folder.message = '选择已准备的 Agent Harbor ARM64 离线包目录';
+        folder.message = 'Choose the prepared Agent Harbor ARM64 offline bundle folder';
         folder.canChooseDirectories = true;
         folder.canChooseFiles = false;
         folder.allowsMultipleSelection = false;

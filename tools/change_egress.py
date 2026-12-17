@@ -182,7 +182,7 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             change(payload)
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError, harbor.Failure, KeyboardInterrupt):
-        parser.exit(1, '出口操作未完成，请核对状态。\n')
+        parser.exit(1, 'Egress operation did not finish. Check status.\n')
     print('local-ready')
 
 

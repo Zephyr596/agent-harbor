@@ -20,7 +20,7 @@ amd64 的 `.env` 中 `FILE_MANAGER_PATH` 可改为 `/config` 下的其他目录�
 /config/.local/bin/sandbox-notify-download share/report.pdf
 ```
 
-Webtop 顶部会显示文件名和「下载到 Mac」链接。点击链接即可通过现有连接下载，浏览器的下载策略仍然适用。若已切到其他 Mac 应用，点系统通知可先切回 Webtop。命令只接受 Webtop 文件管理根目录内的文件。Claude 的 Side Chat 文件卡片仍由远程应用处理。
+Webtop 顶部会显示文件名和「Download to this computer」链接。点击链接即可通过现有连接下载，浏览器的下载策略仍然适用。若已切到其他 Mac 应用，点系统通知可先切回 Webtop。命令只接受 Webtop 文件管理根目录内的文件。Claude 的 Side Chat 文件卡片仍由远程应用处理。
 
 源机上的 Mac Chrome 已通过实体鼠标点击验证。页面使用普通链接，Webtop 以 HTTP 附件响应文件。通过系统通知直接触发下载的早期尝试被该浏览器拦截。
 
@@ -30,7 +30,7 @@ Webtop 顶部会显示文件名和「下载到 Mac」链接。点击链接即可
 
 在沙盒 Chrome 或 Claude Artifacts 里正常下载或导出，把远程保存位置选为 **Downloads**。新部署的 Linux 下载目录和 Chrome 推荐下载位置都指向文件管理根下的 `Downloads`，默认为 `/config/projects/Downloads`。Chrome 里之前手动选过其他下载目录时，可在该浏览器的下载设置中改回此目录。
 
-桌面监听器会在文件写入稳定后，用同一个桥接在 Webtop 顶部显示「下载到 Mac」。监听只看 Downloads 第一层的新建或更新文件，跳过隐藏文件、符号链接以及 `.crdownload`、`.part`、`.tmp`。页面未连接、通知未开启或有多个文件连续完成时，也可从 Webtop 的文件管理器进入 **Downloads** 取回文件。点击链接后才会把文件传到 Mac。
+桌面监听器会在文件写入稳定后，用同一个桥接在 Webtop 顶部显示「Download to this computer」。监听只看 Downloads 第一层的新建或更新文件，跳过隐藏文件、符号链接以及 `.crdownload`、`.part`、`.tmp`。页面未连接、通知未开启或有多个文件连续完成时，也可从 Webtop 的文件管理器进入 **Downloads** 取回文件。点击链接后才会把文件传到 Mac。
 
 Claude Artifacts 可能先弹出应用内的下载确认，再打开 Linux 的文件保存窗口。种子 i3 配置按当前工作区大小缩放并居中 GTK 文件选择器，使 **Save** 和 **Cancel** 在高缩放下仍可见。已有实例可把配置里的 `GtkFileChooserDialog` 规则合并到本地 i3 配置，重新加载后关闭并重新打开保存窗口。
 
@@ -38,7 +38,7 @@ Claude Artifacts 可能先弹出应用内的下载确认，再打开 Linux 的�
 
 ## 浏览器通知
 
-通过可信 HTTPS 打开 Webtop，展开左侧 Selkies 工具栏，在底部点击 **🔔 开启桌面通知**，允许当前站点通知；按钮显示“桌面通知已开启”时链路就绪。收起工具栏也会收起按钮，通知连接继续保留，按钮不再覆盖远程应用的错误提示或输入区。当前浏览器已允许的站点会沿用权限。换用 localhost 或另一节点域名，需要分别开启。Mac 系统通知设置、专注模式以及浏览器权限仍决定最终是否弹出。
+通过可信 HTTPS 打开 Webtop，展开左侧 Selkies 工具栏，在底部点击 **🔔 Turn on desktop notifications**，允许当前站点通知；按钮显示“Desktop notifications on”时链路就绪。收起工具栏也会收起按钮，通知连接继续保留，按钮不再覆盖远程应用的错误提示或输入区。当前浏览器已允许的站点会沿用权限。换用 localhost 或另一节点域名，需要分别开启。Mac 系统通知设置、专注模式以及浏览器权限仍决定最终是否弹出。
 
 页面保持连接时，桌面会话发往 `org.freedesktop.Notifications.Notify` 的通知会转为本机浏览器通知，切到其他标签页或应用仍可接收。应用本身必须发出 Linux 桌面通知；没有把 Claude 会话内容或任务完成状态另行推断为通知。点击通知会尝试聚焦 Webtop。
 

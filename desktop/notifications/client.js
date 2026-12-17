@@ -33,7 +33,7 @@
   button.id = "sandbox-notifications";
   button.className = "allow-native-input";
   button.type = "button";
-  button.textContent = "🔔 开启桌面通知";
+  button.textContent = "🔔 Turn on desktop notifications";
   // Keep controls inside Selkies chrome, never above the remote application's UI.
   button.hidden = true;
   button.style.cssText = "position:static;width:100%;margin:8px 0;padding:7px 11px;border:1px solid #8b91a0;border-radius:8px;background:#20242c;color:#fff;font:13px sans-serif;cursor:pointer";
@@ -74,19 +74,19 @@
     const card = document.createElement("div");
     card.className = "allow-native-input";
     card.setAttribute("role", "group");
-    card.setAttribute("aria-label", "待下载文件");
+    card.setAttribute("aria-label", "File ready to download");
     card.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 48px);padding:9px 12px;border:1px solid #8b91a0;border-radius:8px;background:#20242c;color:#fff;font:14px sans-serif;box-shadow:0 4px 18px #0005";
     const name = document.createElement("span");
     name.textContent = file.name;
     name.style.cssText = "overflow:hidden;white-space:nowrap;text-overflow:ellipsis";
     const link = document.createElement("a");
     link.href = file.url.href;
-    link.textContent = "下载到 Mac";
+    link.textContent = "Download to this computer";
     link.style.cssText = "color:#9fe7d2;white-space:nowrap;text-decoration:underline";
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "×";
-    close.setAttribute("aria-label", "关闭下载提示");
+    close.setAttribute("aria-label", "Dismiss download notice");
     close.style.cssText = "border:0;background:none;color:inherit;cursor:pointer;font-size:18px";
     function dismiss() {
       card.remove();
@@ -104,7 +104,7 @@
   function start() {
     stop(false);
     if (!supported || Notification.permission !== "granted" || !enabled()) return;
-    button.textContent = "🔔 通知连接中…";
+    button.textContent = "🔔 Connecting notifications…";
     attentionTimer = setInterval(sendAttention, 20000);
     const eventsUrl = new URL("events", base);
     eventsUrl.searchParams.set("client", clientId);
@@ -112,8 +112,8 @@
     source.addEventListener("health", event => {
       const health = JSON.parse(event.data);
       sendAttention();
-      button.textContent = health.listener ? "🔔 桌面通知已开启" : "🔔 等待通知服务…";
-      button.title = "点击关闭。仅在此页面保持连接时接收应用通知。";
+      button.textContent = health.listener ? "🔔 Desktop notifications on" : "🔔 Waiting for notification service…";
+      button.title = "Click to turn off. App notifications arrive only while this page stays connected.";
     });
     source.addEventListener("notification", event => {
       if (Notification.permission !== "granted" || !enabled()) return;
@@ -129,7 +129,7 @@
       const file = downloadFile(data);
       if (data.app === "Agent Harbor Download" && !file) return;
       if (file) showDownload(file);
-      const notice = new Notification(file ? "文件可下载" : `${data.app}: ${data.summary}`, {
+      const notice = new Notification(file ? "File ready to download" : `${data.app}: ${data.summary}`, {
         body: file ? file.name : data.body,
         tag: file ? `sandbox:download:${data.body}` : `sandbox:${data.app}:${data.summary}`,
       });
@@ -143,7 +143,7 @@
       notice.onclick = () => { window.focus(); notice.close(); };
     });
     source.onerror = () => {
-      button.textContent = "🔔 通知重连中…";
+      button.textContent = "🔔 Reconnecting notifications…";
       if (source && source.readyState === EventSource.CLOSED) {
         reconnect = setTimeout(start, 5000);
       }
@@ -152,29 +152,29 @@
   button.addEventListener("click", async event => {
     event.stopPropagation();
     if (!supported) {
-      button.textContent = "通知需要 HTTPS 和支持的浏览器";
+      button.textContent = "Notifications need HTTPS and a supported browser";
       return;
     }
     if (enabled() && Notification.permission === "granted") {
       remember("disabled"); stop();
-      button.textContent = "🔕 桌面通知已关闭";
+      button.textContent = "🔕 Desktop notifications off";
       return;
     }
     try {
       const status = await fetch(new URL("status", base), {credentials:"same-origin", cache:"no-store"});
       if (!status.ok) {
         button.textContent = [401, 403].includes(status.status)
-          ? "此会话没有桌面通知权限" : "通知服务尚未就绪";
+          ? "This session has no desktop notification permission" : "Notification service not ready";
         return;
       }
     } catch {
-      button.textContent = "通知服务尚未连接";
+      button.textContent = "Notification service not connected";
       return;
     }
     const permission = Notification.permission === "default"
       ? await Notification.requestPermission() : Notification.permission;
     if (permission !== "granted") {
-      button.textContent = "请在浏览器站点设置中允许通知";
+      button.textContent = "Allow notifications in the browser's site settings";
       return;
     }
     remember("enabled"); start();
@@ -189,7 +189,7 @@
     const observer = new MutationObserver(dock);
     observer.observe(document.body, {childList:true, subtree:true});
     dock();
-    if (!supported) button.title = "请使用支持通知的浏览器，通过 HTTPS 打开桌面。";
+    if (!supported) button.title = "Use a browser that supports notifications and open the desktop over HTTPS.";
     else if (enabled()) start();
   }
   window.addEventListener("pagehide", () => stop());

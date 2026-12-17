@@ -40,7 +40,7 @@ For a first local try you can [let an agent help](AGENT-USE.en.md). It starts wi
    ./harbor install
    ```
 
-   The prompts (in Chinese) ask for the proxy IPv4, port, hidden Base64 key, tunneled DNS address and port, display timezone, optional expected public IPv4, and the non-root desktop UID/GID. Never paste a secret into chat. If registries are unreachable, use the [offline image install](docs/INSTALL.md#离线镜像安装). This only creates new CPU deployments; it does not take over an existing desktop.
+   The prompts ask for the proxy IPv4, port, hidden Base64 key, tunneled DNS address and port, display timezone, optional expected public IPv4, and the non-root desktop UID/GID. Never paste a secret into chat. If registries are unreachable, use the [offline image install](docs/INSTALL.md#离线镜像安装). This only creates new CPU deployments; it does not take over an existing desktop.
 3. Configure private access, [install and open Chrome](docs/INSTALL.md#应用管理) inside the workspace, and complete email verification and app sign-in yourself. Upload test files following the [file guide](docs/FILES-NOTIFICATIONS.md) and confirm they are still there after reconnecting.
 
 The egress server, DNS upstream and timezone are deployment parameters. Tokyo was the first running instance and is an optional preset, not a dependency. The first release supports Shadowsocks-2022 / IPv4 TCP only; other proxy types are not implemented.

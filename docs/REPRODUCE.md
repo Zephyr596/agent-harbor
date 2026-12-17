@@ -247,7 +247,7 @@ launchctl bootout gui/$(id -u)/com.example.webtop-ssh-tunnel
 
 ## 7. 安装浏览器和 Claude 应用
 
-进入桌面后可打开 Selkies 侧边栏，展开 **Harbor 常用操作**，点击 **安装浏览器** 或 **安装 Claude**。面板展示安装状态与日志；Claude 安装包含下面的钥匙串步骤。安装完再点击打开。详细的新手流程与已有部署接入见 [常用操作面板](DESKTOP-CONTROLS.md)。下面保留管理员命令行入口。
+进入桌面后可打开 Selkies 侧边栏，展开 **Harbor actions**，点击 **Install Chrome** 或 **Install Claude**。面板展示安装状态与日志；Claude 安装包含下面的钥匙串步骤。安装完再点击打开。详细的新手流程与已有部署接入见 [常用操作面板](DESKTOP-CONTROLS.md)。下面保留管理员命令行入口。
 
 应用的二进制和 rootfs 未打包，交付包只记录源机 rootfs 层的 SHA-256。安装在 Webtop 内以普通用户运行，下载也经过配置的代理。
 

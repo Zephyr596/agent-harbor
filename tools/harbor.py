@@ -30,30 +30,30 @@ from verify import private_route
 ROOT = Path(__file__).resolve().parents[1]
 SERVICES = ('firewall', 'singbox', 'webtop')
 COMMANDS = {
-    'acceptance': '比对独立验收机重启前后的数据和运行状态，不执行重启',
-    'control': '在宿主机启动私有任务接口，默认只允许查询与诊断',
-    'capabilities': '查看支持的命令和安装参数',
-    'init': '仅准备私有配置，不启动服务',
-    'install': '安装或继续当前 CPU 工作站部署',
-    'status': '查看本目录三项容器状态',
-    'resources': '只读采样工作空间容器的 CPU、内存和 Linux 整机内存',
-    'start': '启动已有工作站',
-    'stop': '停止本组容器，先保存工作',
-    'doctor': '主机预检；可选静态、本机运行或完整网络验收',
-    'open': '核对本机状态并显示私有访问地址',
-    'app': '查看、安装、更新应用或离线回滚 Claude',
-    'update': '仅更新指定应用到仓库锁定版本',
-    'backup': '将已停机工作站复制到新的私有目录',
-    'restore': '将私有快照恢复到新目录，不启动服务',
-    'uninstall': '确认后只移除已停止的工作站容器，保留数据',
+    'acceptance': 'compare data and runtime state on a separate acceptance host before and after reboot; does not reboot',
+    'control': 'start the private task interface on the host; query and diagnostics only by default',
+    'capabilities': 'list supported commands and install parameters',
+    'init': 'prepare private configuration only; does not start services',
+    'install': 'install or continue the current CPU workstation deployment',
+    'status': 'show the state of the three containers in this folder',
+    'resources': 'read-only sample of workspace container CPU, memory and whole-Linux memory',
+    'start': 'start an existing workstation',
+    'stop': 'stop this container group; save your work first',
+    'doctor': 'host preflight; optionally static, local runtime or full network acceptance',
+    'open': 'check local state and show the private access address',
+    'app': 'view, install or update apps, or roll back Claude offline',
+    'update': 'update only the named app to the version pinned in the repository',
+    'backup': 'copy a stopped workstation to a new private folder',
+    'restore': 'restore a private snapshot to a new folder without starting services',
+    'uninstall': 'after confirmation, remove only the containers of the stopped workstation and keep data',
 }
 APP_ACTIONS = ('status', 'browser-check', 'install-chrome', 'install-claude', 'setup-keyring', 'update-claude', 'rollback-claude', 'abort-rollback')
 FIELDS = {
-    'EGRESS_SERVER_IP': '代理 IPv4', 'EGRESS_SERVER_PORT': '代理 TCP 端口',
-    'SS_PASSWORD': '代理密钥', 'DNS_UPSTREAM_IP': '隧道内 DNS IPv4',
-    'DNS_UPSTREAM_PORT': 'DNS TCP 端口', 'SANDBOX_TZ': '桌面时区',
-    'EXPECTED_EGRESS_IP': '预期公网 IPv4（可留空）',
-    'SANDBOX_UID': '桌面 UID', 'SANDBOX_GID': '桌面 GID',
+    'EGRESS_SERVER_IP': 'Proxy IPv4', 'EGRESS_SERVER_PORT': 'Proxy TCP port',
+    'SS_PASSWORD': 'Proxy key', 'DNS_UPSTREAM_IP': 'Tunneled DNS IPv4',
+    'DNS_UPSTREAM_PORT': 'DNS TCP port', 'SANDBOX_TZ': 'Desktop timezone',
+    'EXPECTED_EGRESS_IP': 'Expected public IPv4 (may be empty)',
+    'SANDBOX_UID': 'Desktop UID', 'SANDBOX_GID': 'Desktop GID',
 }
 
 
@@ -73,7 +73,7 @@ def run(*args, timeout=30, stdin=None):
         return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=timeout, stdin=stdin,
                               env={'PATH': os.environ['PATH'], 'HOME': str(Path.home())})
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise Failure('command_unavailable', '检查本机依赖及任务状态，确认命令未运行后再继续。') from error
+        raise Failure('command_unavailable', 'Check local dependencies and task state; continue once the command is no longer running.') from error
 
 
 def docker(*args, timeout=30, stdin=None):
@@ -88,32 +88,32 @@ def compose(*args, timeout=30):
 def validate(values):
     defaults = read_env(ROOT / '.env.example')
     if set(values) != set(defaults) or any(values[key] != defaults[key] for key in defaults.keys() - FIELDS.keys()):
-        raise Failure('template', '使用完整默认模板，保留固定镜像、协议和文件目录。')
+        raise Failure('template', 'Use the complete default template and keep the pinned images, protocol and file folders.')
     if not all(isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9_./+=-]*', value) for key, value in values.items() if key in FIELDS):
-        raise Failure('format', '请检查字段字符，不接受空格、变量替换或多行内容。')
+        raise Failure('format', 'Check the field characters. Spaces, variable substitution and multi-line values are not accepted.')
     if values['EGRESS_SERVER_PORT'].lstrip('0') == '53':
-        raise Failure('port', '防火墙拒绝直连 DNS，请勿使用代理端口 53。')
+        raise Failure('port', 'The firewall rejects direct DNS; do not use proxy port 53.')
     try:
         return render(ROOT, values)
     except (ValueError, KeyError, OSError) as error:
-        raise Failure('configuration', '检查 IPv4、端口、时区、非 root UID/GID 和 16 字节 Base64 密钥。') from error
+        raise Failure('configuration', 'Check the IPv4 addresses, ports, timezone, non-root UID/GID and 16-byte Base64 key.') from error
 
 
 def configure(stream):
     target = ROOT / '.env'
     if target.exists() or target.is_symlink():
-        raise Failure('exists', '已有 .env，不覆盖；请检查后直接安装。')
+        raise Failure('exists', '.env already exists and is not overwritten; check it, then install directly.')
     values = read_env(ROOT / '.env.example')
     if os.getuid():
         values.update(SANDBOX_UID=str(os.getuid()), SANDBOX_GID=str(os.getgid()))
     if stream:
         supplied = json.load(sys.stdin)
         if not isinstance(supplied, dict) or supplied.keys() - FIELDS.keys():
-            raise Failure('fields', '只接受安装指南列出的 JSON 字段。')
+            raise Failure('fields', 'Only the JSON fields listed in the install guide are accepted.')
         values.update(supplied)
     else:
         if not sys.stdin.isatty():
-            raise Failure('terminal', '请在终端输入，或使用 --stdin 传入 JSON。')
+            raise Failure('terminal', 'Enter values in a terminal, or pass JSON with --stdin.')
         for key, label in FIELDS.items():
             if key == 'SS_PASSWORD':
                 values[key] = getpass.getpass(label + ': ')
@@ -131,11 +131,11 @@ def configure(stream):
 def configuration(root=None):
     target = (root or ROOT) / '.env'
     if target.is_symlink() or not target.is_file() or target.stat().st_mode & 0o077:
-        raise Failure('private_env', '请先运行 ./harbor init，已有 .env 须为私有普通文件（600）。')
+        raise Failure('private_env', 'Run ./harbor init first; an existing .env must be a private regular file (600).')
     values = read_env(target)
     allowed = {f'{key}={value}' for key, value in values.items()}
     if any(line and not line.startswith('#') and line not in allowed for line in target.read_text().splitlines()):
-        raise Failure('syntax', '请使用向导生成的无引号 KEY=value 格式。')
+        raise Failure('syntax', 'Use the unquoted KEY=value format the wizard generates.')
     return values, validate(values)
 
 
@@ -182,21 +182,21 @@ def host_checks(native=False):
 def inventory():
     result = docker('ps', '-a', '--format', '{{.Names}}\t{{.State}}\t{{.Label "com.docker.compose.project"}}\t{{.Label "com.docker.compose.project.working_dir"}}\t{{.Label "com.docker.compose.service"}}')
     if result.returncode:
-        raise Failure('inventory', '无法读取本机容器，请核实 Docker 权限。')
+        raise Failure('inventory', 'Cannot read local containers. Check Docker permissions.')
     states = {}
     for line in result.stdout.splitlines():
         name, state, project, folder, service = line.split('\t')
         if project != 'browser-sandbox' and name not in {'sandbox-' + item for item in SERVICES}:
             continue
         if project != 'browser-sandbox' or folder != str(ROOT) or service not in SERVICES or name != 'sandbox-' + service:
-            raise Failure('conflict', '发现其他部署占用同名项目或容器，拒绝操作。')
+            raise Failure('conflict', 'Another deployment uses the same project or container names. Refusing to proceed.')
         states[service] = state
     return states
 
 
 def require_stopped():
     if any(state not in ('exited', 'created') for state in inventory().values()):
-        raise Failure('online', '先保存工作并执行 ./harbor stop，确认容器已全部停止。')
+        raise Failure('online', 'Save your work and run ./harbor stop first, and make sure all containers have stopped.')
 
 
 def browser_check(report):
@@ -211,15 +211,15 @@ def browser_check(report):
     if checks['chrome_installed']:
         checks.update(verify.chrome_files(ROOT, spec))
     if chrome.get('first_run'):
-        raise Failure('chrome_first_run', '请用户在工作空间内自行查看并处理 Chrome 首次启动条款，再检查浏览器。')
+        raise Failure('chrome_first_run', 'The user must review the Chrome first-run terms in the workspace themselves, then check the browser again.')
     if not all(checks.values()):
-        raise Failure('browser_not_ready', '检查 Chrome 安装、版本和策略，在工作桌面打开 Chrome 后重试。')
-    report['next'] = '工作空间内已检测到 Chrome 窗口。请用户自行完成邮箱验证和授权；未检查登录结果。'
+        raise Failure('browser_not_ready', 'Check the Chrome install, version and policy; open Chrome on the workspace desktop and try again.')
+    report['next'] = 'A Chrome window was detected in the workspace. The user completes email verification and authorization themselves; sign-in was not checked.'
 
 
 def applications(args, report, states):
     if states != dict.fromkeys(SERVICES, 'running'):
-        raise Failure('offline', '请先确认三个容器运行且工作站已就绪。')
+        raise Failure('offline', 'First confirm the three containers are running and the workstation is ready.')
     if args.action == 'browser-check':
         diagnostic('local', report)
         browser_check(report)
@@ -247,29 +247,29 @@ def applications(args, report, states):
                 if layer.stat().st_size != spec['layer_size']:
                     raise ValueError('Layer size mismatch')
             except (ValueError, OSError) as error:
-                raise Failure('chrome_bundle', '请用同版下载工具补齐 Chrome 离线层，未尝试联网。') from error
+                raise Failure('chrome_bundle', 'Complete the Chrome offline layer with the same-version download tool; no network was attempted.') from error
             with layer.open('rb') as source:
                 result = docker('exec', '-i', *runner[1:], args.action, json.dumps(expected), '--offline-stdin',
                                 stdin=source, timeout=3600)
         else:
             result = docker(*runner, args.action, json.dumps(expected), timeout=3600)
         if result.returncode:
-            raise Failure('application', '检查桌面就绪、操作锁、安装器摘要和应用状态。更新失败时先核对备份，不要重试覆盖。')
+            raise Failure('application', 'Check desktop readiness, the operation lock, installer digests and app state. If an update fails, check the backup first; do not retry over it.')
         report['steps'].append(args.action)
     read_apps(report)
     if args.action == 'update-claude' and report['claude']['version'] != json.loads((ROOT / 'claude-update.lock.json').read_text())['version']:
-        raise Failure('app_version', '应用版本未达到锁定值，请检查更新和备份。')
+        raise Failure('app_version', 'The app version is below the pinned value. Check the update and backup.')
     if args.action.startswith('install-') and not report[args.action.removeprefix('install-')]['installed']:
-        raise Failure('app_layer', '未检测到完整应用层，请检查安装进度和日志。')
+        raise Failure('app_layer', 'No complete app layer detected. Check install progress and logs.')
     if args.action in ('install-claude', 'setup-keyring') and not report['keyring']:
-        raise Failure('keyring', '钥匙串尚未安装完整，请关闭 Claude 后检查。')
+        raise Failure('keyring', 'The keyring is not fully installed. Close Claude, then check.')
 
 
 def read_apps(report):
     result = docker('exec', '-u', 'abc', 'sandbox-webtop', '/usr/bin/python3',
                     '/opt/agent-harbor/notifications/manage.py', 'status')
     if result.returncode:
-        raise Failure('app_status', '无法读取桌面应用状态，请检查容器和工具版本。')
+        raise Failure('app_status', 'Cannot read desktop app state. Check containers and tool versions.')
     status = json.loads(result.stdout)
     for name in ('chrome', 'claude'):
         app = status['apps'][name]
@@ -284,12 +284,12 @@ def read_apps(report):
 def seed(values, fingerprint, marker, data, proxy):
     pending = marker.parent / 'pending'
     if pending.is_symlink() or (marker.parent / 'home').exists():
-        raise Failure('existing', '请核对暂存区，不接管历史数据。')
+        raise Failure('existing', 'Check the staging area. Existing data is not taken over.')
     if os.getuid() and (int(values['SANDBOX_UID']), int(values['SANDBOX_GID'])) != (os.getuid(), os.getgid()):
-        raise Failure('owner', '请使用当前宿主管理员的非 root UID/GID。')
+        raise Failure('owner', 'Use the non-root UID/GID of the current host administrator.')
     if not pending.exists():
         if data.exists() or proxy.exists():
-            raise Failure('existing', '仅支持干净安装，拒绝覆盖已有环境。')
+            raise Failure('existing', 'Only clean installs are supported; refusing to overwrite an existing environment.')
         with tempfile.TemporaryDirectory(dir=marker.parent) as temp:
             stage = Path(temp) / 'pending'
             stage.mkdir(mode=0o700)
@@ -300,17 +300,17 @@ def seed(values, fingerprint, marker, data, proxy):
             (stage / 'inode').write_text(str(home.stat().st_ino))
             stage.rename(pending)
     if any(path.is_symlink() for path in pending.iterdir()) or (pending / 'install').read_text() != fingerprint:
-        raise Failure('changed', '暂存区已变化，请先核对配置与交付版本。')
+        raise Failure('changed', 'The staging area changed. Check the configuration and delivered version first.')
     if proxy.exists():
         if not proxy.samefile(pending / 'proxy'):
-            raise Failure('existing', '代理配置不是本次安装生成的文件。')
+            raise Failure('existing', 'The proxy configuration was not generated by this install.')
     else:
         os.link(pending / 'proxy', proxy)
     home = pending / 'home'
     if home.exists() and not data.exists():
         home.rename(data)
     if home.exists() or not data.is_dir() or str(data.stat().st_ino) != (pending / 'inode').read_text():
-        raise Failure('existing', '数据目录与暂存记录不匹配，已停止安装。')
+        raise Failure('existing', 'The data folder does not match the staging record. Install stopped.')
     os.link(pending / 'install', marker)
     for name in ('install', 'proxy', 'inode'):
         (pending / name).unlink()
@@ -321,7 +321,7 @@ def start_native(values):
     def checked(*arguments):
         result = docker(*arguments)
         if result.returncode:
-            raise Failure('native_start', '无法确认容器状态。请先核对 status，不要单独重建防火墙。')
+            raise Failure('native_start', 'Cannot confirm container state. Check status first; do not rebuild the firewall on its own.')
         return result.stdout
 
     def inspect():
@@ -336,7 +336,7 @@ def start_native(values):
                 or bindings != {'3001/tcp': [{'HostIp': '127.0.0.1', 'HostPort': '3001'}]}
                 or not verify.native_files(ROOT, containers[2])
                 or any(item['State']['Status'] not in ('created', 'exited', 'running') for item in containers)):
-            raise Failure('native_policy', '启动策略、工作空间或网络配置不匹配。请核对原版部署，不会改写现有容器。')
+            raise Failure('native_policy', 'Start policy, workspace or network configuration does not match. Check the original deployment; existing containers are not rewritten.')
         return containers
 
     containers = inspect()
@@ -344,7 +344,7 @@ def start_native(values):
     identities = [item['Id'] for item in containers]
     if not firewall['State']['Running']:
         if proxy['State']['Running'] or desktop['State']['Running']:
-            raise Failure('native_start', '防火墙已停止但仍有依赖服务运行，请先保存工作并停止整组服务。')
+            raise Failure('native_start', 'The firewall is stopped but dependent services are still running. Save your work and stop the whole service group first.')
         checked('start', firewall['Id'])
     deadline = time.monotonic() + 45
     for index in (1, 2):
@@ -352,17 +352,17 @@ def start_native(values):
             current = inspect()
             if ([item['Id'] for item in current] != identities
                     or not all(item['State']['Running'] for item in current[:index])):
-                raise Failure('native_start', '启动期间容器状态变化，已停止后续启动。')
+                raise Failure('native_start', 'Container state changed during startup. Startup stopped.')
             health = current[0]['State'].get('Health', {}).get('Status')
             if health == 'healthy':
                 break
             if health != 'starting' or time.monotonic() >= deadline:
-                raise Failure('native_firewall', '防火墙未就绪，不启动后续服务。')
+                raise Failure('native_firewall', 'The firewall is not ready. Dependent services are not started.')
             time.sleep(1)
         ipv4 = checked('exec', firewall['Id'], 'iptables', '-S', 'OUTPUT')
         ipv6 = checked('exec', firewall['Id'], 'ip6tables', '-S', 'OUTPUT')
         if not verify.firewall_matches(ROOT, values, ipv4, ipv6):
-            raise Failure('native_firewall', '防火墙规则与当前配置不符，不启动后续服务。')
+            raise Failure('native_firewall', 'Firewall rules do not match the current configuration. Dependent services are not started.')
         if not current[index]['State']['Running']:
             checked('start', identities[index])
 
@@ -379,11 +379,11 @@ def deploy(args, report):
     if native:
         active = docker('ps', '-a', '--format', '{{.Names}}')
         if active.returncode:
-            raise Failure('inventory', '无法确认原生应用是否仍在运行。')
+            raise Failure('inventory', 'Cannot confirm whether native apps are still running.')
         sessions = sorted(set(active.stdout.splitlines()) & {'harbor-native-chrome', 'harbor-native-claude'})
         report['native_sessions'] = sessions
         if sessions and command not in ('status', 'resources'):
-            raise Failure('native_busy', '请保存工作并退出原生应用后再操作底座。')
+            raise Failure('native_busy', 'Save your work and quit native apps before operating on the base.')
     if command == 'status':
         report['services'] = {name: states.get(name, 'absent') for name in SERVICES}
         report['rollback_pending'] = rollback.pending(ROOT).exists()
@@ -397,37 +397,37 @@ def deploy(args, report):
             }
         return
     if data.is_symlink() or proxy.is_symlink() or marker.is_symlink():
-        raise Failure('symlink', '拒绝通过符号链接部署。')
+        raise Failure('symlink', 'Refusing to deploy through a symlink.')
     if command == 'stop':
         if not marker.is_file():
-            raise Failure('unmanaged', '拒绝停止未经向导管理的工作站。')
+            raise Failure('unmanaged', 'Refusing to stop a workstation not managed by the wizard.')
         if states and compose('stop', timeout=120).returncode:
-            raise Failure('stop', '停止失败，请检查容器状态。')
+            raise Failure('stop', 'Stop failed. Check container state.')
         require_stopped()
         return
     if marker.exists() and marker.read_text() != fingerprint:
-        raise Failure('changed', '配置或交付文件已变化，请先核对备份和升级流程。')
+        raise Failure('changed', 'Configuration or delivered files changed. Check the backup and upgrade process first.')
     if command == 'app' and args.action == 'abort-rollback':
         if not marker.is_file():
-            raise Failure('unmanaged', '只能撤销当前受管理工作站的回滚。')
+            raise Failure('unmanaged', 'Only the rollback of the current managed workstation can be undone.')
         rollback.abort(ROOT, require_stopped)
         report['steps'].append('abort-rollback')
         return
     if rollback.pending(ROOT).exists() or rollback.pending(ROOT).is_symlink():
-        raise Failure('rollback_pending', '切换未结束，保持停机并核对后执行 ./harbor app abort-rollback。')
+        raise Failure('rollback_pending', 'The switch has not finished. Stay stopped, check, then run ./harbor app abort-rollback.')
     if command == 'install' and not marker.exists():
         if states or (ROOT / 'native-data').exists() or (ROOT / 'native-data').is_symlink():
-            raise Failure('existing', '仅支持干净安装，拒绝覆盖已有环境。')
+            raise Failure('existing', 'Only clean installs are supported; refusing to overwrite an existing environment.')
         progress(args, 'prepare')
         seed(values, fingerprint, marker, data, proxy)
         report['steps'].append('prepared')
     if not marker.exists():
-        raise Failure('unmanaged', '只能启动由本向导安装的工作站。')
+        raise Failure('unmanaged', 'Only a workstation installed by this wizard can be started.')
     if not (data / '.local/bin').is_dir() or not proxy.is_file() or proxy.stat().st_mode & 0o077 or proxy.read_text() != expected:
-        raise Failure('drift', '数据目录或代理配置缺失、不一致或权限过宽，请从备份核对，勿覆盖。')
+        raise Failure('drift', 'The data folder or proxy configuration is missing, inconsistent or too permissive. Check against the backup; do not overwrite.')
     if command == 'acceptance':
         if states != dict.fromkeys(SERVICES, 'running'):
-            raise Failure('offline', '未观察到所有服务运行，请记录实际状态，不要自动启动。')
+            raise Failure('offline', 'Not all services were seen running. Record the actual state; do not start automatically.')
         acceptance.collect(ROOT, args, report, fingerprint, diagnostic, read_apps)
         return
     if command == 'resources':
@@ -437,51 +437,51 @@ def deploy(args, report):
                 report['native_sessions'] = ['harbor-native-' + app for app in ('chrome', 'claude')
                                              if app in report['resources']['summary']]
         except (OSError, ValueError, KeyError) as error:
-            raise Failure('resources', '无法取得完整样本，请核对底座、应用会话是否稳定及 Docker 统计权限。') from error
+            raise Failure('resources', 'Could not get a complete sample. Check that the base and app sessions are stable and Docker stats permissions.') from error
         return
     if command == 'open':
         if states != dict.fromkeys(SERVICES, 'running'):
-            raise Failure('offline', '工作站未运行，请先核对状态。')
+            raise Failure('offline', 'The workstation is not running. Check status first.')
         diagnostic('local', report)
         result = run('tailscale', 'serve', 'status', '--json')
         if result.returncode:
-            raise Failure('serve', '请核对本机 Tailscale Serve 状态及读取权限。')
+            raise Failure('serve', 'Check the local Tailscale Serve state and read permissions.')
         checks, url = private_route(json.loads(result.stdout))
         report['checks'].update(checks)
         if not url:
-            raise Failure('serve', '未找到唯一的私有 HTTPS 入口，请核对 Serve 路由和 Funnel 状态。')
+            raise Failure('serve', 'No unique private HTTPS entry found. Check Serve routes and Funnel state.')
         report['url'] = url
         return
     if command == 'uninstall':
         if not args.confirm:
-            raise Failure('confirmation', '请先备份并停止工作站；确认仅移除本组容器后加 --confirm。')
+            raise Failure('confirmation', 'Back up and stop the workstation first; add --confirm once you accept that only this container group is removed.')
         require_stopped()
         if states:
             progress(args, 'remove_containers')
             if compose('rm', '-f', *[name for name in SERVICES if name in states], timeout=120).returncode or inventory():
-                raise Failure('uninstall', '未确认所有容器已移除，请检查 status；不会删除工作目录。')
+                raise Failure('uninstall', 'Could not confirm all containers were removed. Check status; the work folder is not deleted.')
             report['steps'].append('remove_containers')
-        report['next'] = '工作站容器已移除。保留数据、配置、镜像、网络及访问设置，请单独核对私有入口。'
+        report['next'] = 'Workstation containers removed. Data, configuration, images, networks and access settings are kept; check the private entry separately.'
         return
     if command == 'backup':
         progress(args, 'snapshot')
         report['snapshot'] = snapshot.backup(ROOT, args.target, require_stopped)
-        report['next'] = '已核验私有副本。保持私密，在独立目录演练 restore。'
+        report['next'] = 'Private copy verified. Keep it private and rehearse restore in a separate folder.'
         return
     if command in ('app', 'update'):
         if args.action == 'rollback-claude':
             progress(args, args.action)
             report['rollback'] = rollback.apply(ROOT, args.source, require_stopped)
             report['steps'].append(args.action)
-            report['next'] = '应用层已切换，仍处于停机状态。启动后核对版本、登录和文件。'
+            report['next'] = 'App layer switched; still stopped. After starting, check versions, sign-in and files.'
             return
         applications(args, report, states)
         return
     if command != 'install' and set(states) != set(SERVICES):
-        raise Failure('incomplete', '容器不完整，请核对状态后继续 install。')
+        raise Failure('incomplete', 'Containers are incomplete. Check status, then continue install.')
     progress(args, 'config')
     if compose('config', '--quiet').returncode:
-        raise Failure('config', '请核对 Compose 配置。')
+        raise Failure('config', 'Check the Compose configuration.')
     report['steps'].append('config')
     steps = []
     if command == 'install' and args.offline and set(states) != set(SERVICES):
@@ -492,7 +492,7 @@ def deploy(args, report):
         try:
             offline.install(ROOT, args.offline, values, docker, compose, offline_step, 'arm64' if native else 'amd64')
         except (OSError, ValueError, KeyError) as error:
-            raise Failure('offline_install', '检查离线目录完整性、Docker 镜像存储及当前阶段；不会回退联网拉取。') from error
+            raise Failure('offline_install', 'Check offline folder integrity, Docker image storage and the current stage; it will not fall back to pulling online.') from error
         report['steps'].append('offline_install')
     elif command == 'install' and set(states) != set(SERVICES):
         steps.extend([('pull', ['pull', 'singbox', 'webtop']), ('build', ['build', 'firewall']),
@@ -507,14 +507,14 @@ def deploy(args, report):
     for name, arguments in steps:
         progress(args, name)
         if compose(*arguments, timeout=1800).returncode:
-            raise Failure(name, '检查 Docker、磁盘和镜像访问，核对 status 后重试原命令。')
+            raise Failure(name, 'Check Docker, disk and image access; check status, then retry the original command.')
         report['steps'].append(name)
     report['services'] = inventory()
     if report['services'] != dict.fromkeys(SERVICES, 'running'):
-        raise Failure('startup', '容器未全部运行，请检查本机 Compose 日志。')
-    report['next'] = '底座运行中。先执行 ./harbor doctor --local；登录前在工作空间安装并打开 Chrome，再运行 ./harbor app browser-check。'
+        raise Failure('startup', 'Not all containers are running. Check the local Compose logs.')
+    report['next'] = 'Base running. Run ./harbor doctor --local first; before signing in, install and open Chrome in the workspace, then run ./harbor app browser-check.'
     if native:
-        report['next'] = '实验底座运行中，应用尚未验收。请先执行 ./harbor doctor --experimental-arm64 --local。'
+        report['next'] = 'Experimental base running; apps not accepted yet. Run ./harbor doctor --experimental-arm64 --local first.'
 
 
 def diagnostic(mode, report):
@@ -529,17 +529,17 @@ def diagnostic(mode, report):
             checks[key] = checks.get(key) is True
     checks[mode] = result.returncode == 0 and summary.get('mode') == mode and summary.get('passed') is True and all(checks.values())
     if not checks[mode]:
-        raise Failure(mode, '请检查失败项、容器就绪和网络隔离。完整验收还需 Serve；本地检查不做公网探测。')
+        raise Failure(mode, 'Check the failed items, container readiness and network isolation. Full acceptance also needs Serve; the local check does no public probing.')
 
 
 def execute(args, report):
     checks = report['checks']
     checks['integrity'] = run(sys.executable, 'tools/verify.py', '--static').returncode == 0
     if not checks['integrity']:
-        raise Failure('integrity', '交付文件校验失败，请核对可信来源，不要直接刷新摘要。')
+        raise Failure('integrity', 'Delivered files failed verification. Check against a trusted source; do not just refresh the digests.')
     if args.command == 'control':
         if os.geteuid() == 0:
-            raise Failure('operator', '请以普通宿主管理员启动，不要使用 root。')
+            raise Failure('operator', 'Start as a regular host administrator, not root.')
         control.serve(ROOT, args.allow)
         return
     if args.command == 'capabilities':
@@ -559,17 +559,17 @@ def execute(args, report):
         progress(args, 'restore')
         loader = private_check.load if args.archive else None
         report['snapshot'] = snapshot.restore(ROOT, args.source, args.target, configuration, loader)
-        report['next'] = '已恢复到独立目录，未启动服务。核对权限、文件和主机后再执行 install。'
+        report['next'] = 'Restored to a separate folder; services not started. Check permissions, files and host, then run install.'
         return
     if args.command == 'doctor' and args.static:
         return
     if args.command not in ('status', 'stop') and egress_state() == 'pending':
-        raise Failure('egress_pending', '出口切换尚未完成。请先恢复上次出口，不要重新安装。')
+        raise Failure('egress_pending', 'The egress change has not finished. Restore the previous egress first; do not reinstall.')
     if getattr(args, 'experimental_arm64', False):
         if args.command == 'install' and not args.offline:
-            raise Failure('native_offline', 'ARM64 实验安装必须提供 --offline 目录，不回退到联网安装。')
+            raise Failure('native_offline', 'An experimental ARM64 install requires an --offline folder; it does not fall back to an online install.')
         if args.command == 'doctor' and args.runtime:
-            raise Failure('native_local', 'ARM64 请用 --local 做本地诊断，或 --egress 单独验证公网出口。')
+            raise Failure('native_local', 'On ARM64, use --local for local diagnostics, or --egress to verify public egress separately.')
         checks.update(host_checks(native=True))
     else:
         checks.update(host_checks())
@@ -585,18 +585,18 @@ def execute(args, report):
             configuration()
             checks['configuration'] = True
         elif all(checks.values()) and not mode:
-            report['next'] = ('仅独立测试客机：./harbor install --experimental-arm64 --offline DIRECTORY'
-                              if args.experimental_arm64 else '首次安装请执行 ./harbor install。')
+            report['next'] = ('Separate test guest only: ./harbor install --experimental-arm64 --offline DIRECTORY'
+                              if args.experimental_arm64 else 'For a first install, run ./harbor install.')
         if mode and all(checks.values()):
             if not checks.get('configuration') or set(inventory()) != set(SERVICES):
-                raise Failure('missing', '请先完成部署。')
+                raise Failure('missing', 'Finish the deployment first.')
             diagnostic(mode, report)
     if not all(checks.values()):
-        raise Failure('preflight', '检查 Ubuntu 版本、可用空间、依赖、CPU 模板和 sudo -v 授权；运行项见故障指南。')
+        raise Failure('preflight', 'Check the Ubuntu version, free space, dependencies, CPU template and sudo -v authorization; see the troubleshooting guide for runtime items.')
     if args.command == 'install' and not (ROOT / '.env').exists():
         configure(args.stdin)
     elif args.command == 'install' and args.stdin:
-        raise Failure('exists', '已有配置，继续安装请去掉 --stdin。')
+        raise Failure('exists', 'Configuration already exists; drop --stdin to continue the install.')
     if args.command != 'doctor':
         deploy(args, report)
 
@@ -608,11 +608,11 @@ def main():
         command = commands.add_parser(name, help=description, description=description, allow_abbrev=False)
         command.add_argument('--json', action='store_true')
         if name in ('install', 'doctor', 'status', 'resources', 'start', 'stop', 'backup', 'uninstall'):
-            command.add_argument('--experimental-arm64', action='store_true', help='仅 Ubuntu ARM64 独立测试客机，不代表正式支持')
+            command.add_argument('--experimental-arm64', action='store_true', help='separate Ubuntu ARM64 test guest only; not official support')
         if name == 'acceptance':
             command.add_argument('phase', choices=['before-reboot', 'after-reboot'])
-            command.add_argument('run_id', help='本次验收编号，两次使用相同值，例如 test-01')
-            command.add_argument('--runtime', action='store_true', help='额外检查 Serve 并发起公网探测，需单独授权')
+            command.add_argument('run_id', help='acceptance run ID; use the same value both times, e.g. test-01')
+            command.add_argument('--runtime', action='store_true', help='also check Serve and run public probes; needs separate authorization')
         if name == 'control':
             command.add_argument('--allow', action='append', choices=sorted(control.OPT_IN), default=[])
         if name == 'uninstall':
@@ -621,9 +621,9 @@ def main():
             command.add_argument('component', choices=['claude'], help='apply the pinned Claude Desktop package only')
         if name == 'app':
             command.add_argument('action', choices=APP_ACTIONS)
-            command.add_argument('source', nargs='?', type=Path, help='仅 rollback-claude：更新前的离线备份绝对路径')
+            command.add_argument('source', nargs='?', type=Path, help='rollback-claude only: absolute path of the offline backup from before the update')
         if name == 'restore':
-            command.add_argument('--archive', action='store_true', help='从本人可信的原名私有 .tar 直接恢复，不覆盖已有目录')
+            command.add_argument('--archive', action='store_true', help='restore directly from your own trusted private .tar under its original name, without overwriting existing folders')
             command.add_argument('source', type=Path)
         if name in ('backup', 'restore'):
             command.add_argument('target', type=Path)
@@ -632,7 +632,7 @@ def main():
         if name == 'resources':
             command.add_argument('--samples', type=int, default=3, metavar='1..30')
         if name in ('install', 'app'):
-            command.add_argument('--offline', type=Path, metavar='DIRECTORY', help='从已校验的本地目录安装底座或 Chrome，不回退到联网下载')
+            command.add_argument('--offline', type=Path, metavar='DIRECTORY', help='install the base or Chrome from a verified local folder, without falling back to downloading')
         if name == 'doctor':
             mode = command.add_mutually_exclusive_group()
             mode.add_argument('--static', action='store_true', help='only verify repository checksums')
@@ -657,12 +657,12 @@ def main():
         with (ROOT / 'checksums.sha256').open() as lock:
             if probe_host.is_wsl() and args.command not in ('capabilities', 'status', 'stop') and not (
                     args.command == 'doctor' and args.static):
-                raise Failure('wsl_unverified', 'WSL 尚未通过运行验收。请使用 Windows 实验预检，不要直接部署。')
+                raise Failure('wsl_unverified', 'WSL has not passed runtime acceptance. Use the Windows lab preflight; do not deploy directly.')
             if args.command not in ('doctor', 'status', 'resources', 'open', 'capabilities', 'control'):
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 (ROOT / '.harbor').mkdir(mode=0o700, exist_ok=True)
             if (ROOT / '.harbor').is_symlink():
-                raise Failure('symlink', '拒绝使用链接状态目录。')
+                raise Failure('symlink', 'Refusing a linked state folder.')
             execute(args, report)
         report['ok'] = True
     except Failure as error:
@@ -672,9 +672,9 @@ def main():
     except acceptance.EvidenceError as error:
         report.update(error='acceptance', hint=str(error))
     except BlockingIOError:
-        report.update(error='busy', hint='其他管理操作正在进行，请稍后查看状态。')
+        report.update(error='busy', hint='Another management operation is running. Check status later.')
     except (OSError, ValueError, KeyError, TypeError, EOFError, KeyboardInterrupt):
-        report.update(error='input_or_io', hint='请核对输入格式、权限和磁盘，确认当前进度后继续。')
+        report.update(error='input_or_io', hint='Check input format, permissions and disk; continue once you have confirmed current progress.')
     if args.json:
         print(json.dumps(report, ensure_ascii=False))
     else:
@@ -685,17 +685,17 @@ def main():
         for service, state in report.get('services', {}).items():
             print(service, state)
         for app, evidence in report.get('native_apps', {}).items():
-            descriptions = {'absent': '未启动', 'ready': '窗口与渲染隔离检查通过',
-                            'awaiting_consent': '请在桌面查看首次启动条款', 'unverified': '尚未通过检查'}
+            descriptions = {'absent': 'not started', 'ready': 'window and renderer isolation checks passed',
+                            'awaiting_consent': 'review first-run terms on the desktop', 'unverified': 'not passed yet'}
             print(app, descriptions[evidence['state']])
             if evidence['state'] == 'absent' and app in report.get('last_failures', {}):
-                print(app, '最近一次面板启动失败类别：', report['last_failures'][app])
+                print(app, 'last panel launch failure category:', report['last_failures'][app])
         if 'snapshot' in report:
             print(report['snapshot'])
         for service, metrics in report.get('resources', {}).get('summary', {}).items():
-            print(service, '中位数 / 峰值', ' '.join(f"{key}: {value['median']} / {value['peak']}" for key, value in metrics.items()))
+            print(service, 'median / peak', ' '.join(f"{key}: {value['median']} / {value['peak']}" for key, value in metrics.items()))
         if report.get('rollback_pending'):
-            print('回滚未完成，请保持停机并核对。')
+            print('Rollback not finished. Stay stopped and check.')
         if 'rollback' in report:
             print(report['rollback'])
         if 'url' in report:

@@ -58,13 +58,13 @@ Mac 上 `route` 应为 `mac`。Windows 上用 `py -3 -IBS tools/probe_host.py --
 | 步骤 | 操作 | 预期 |
 | --- | --- | --- |
 | M1 | 双击 `mac/Harbor.command` | 打开管理窗口；缺依赖时提示可用 Homebrew 准备 |
-| M2 | 缺 Colima / Docker CLI 时选「用 Homebrew 准备缺少的工具」→ 同意查询 → 同意并安装 | 安装后重新检查通过；Colima 版本必须为 0.10.3 |
-| M3 | 「下载或补齐离线包」→ 选项目外空目录 → 检查下载量 → 同意并下载（约 1.4 GB） | 完成后「校验已有离线包」通过 |
-| M4 | 「创建工作空间」→ 填写代理、DNS、时区、预期出口 IP → 创建并打开 | 首次约数分钟；浏览器打开桌面（W1） |
-| M5 | 管理窗口「检查独立出口」，或双击 `mac/Check-Egress.command` 输入 `CHECK` | `egress=passed`（W7） |
+| M2 | 缺 Colima / Docker CLI 时选「Prepare missing tools with Homebrew」→ 同意查询 → 同意并安装 | 安装后重新检查通过；Colima 版本必须为 0.10.3 |
+| M3 | 「Download or complete offline bundle」→ 选项目外空目录 → 检查下载量 → 同意并下载（约 1.4 GB） | 完成后「Verify existing offline bundle」通过 |
+| M4 | 「Create workspace」→ 填写代理、DNS、时区、预期出口 IP → 创建并打开 | 首次约数分钟；浏览器打开桌面（W1） |
+| M5 | 管理窗口「Check independent egress」，或双击 `mac/Check-Egress.command` 输入 `CHECK` | `egress=passed`（W7） |
 | M6 | 完成 W2–W6、W8、W9 | 见功能清单 |
-| M7 | 「查看资源占用」，或 `mac/Harbor.command resources --samples 5` | 记录数值（W12） |
-| M8 | 正常退出应用 →「断开连接」→「停止工作空间」→ 重新双击启动器 →「打开浏览器桌面」 | W10 通过 |
+| M7 | 「View resource usage」，或 `mac/Harbor.command resources --samples 5` | 记录数值（W12） |
+| M8 | 正常退出应用 →「Disconnect」→「Stop workspace」→ 重新双击启动器 →「Open browser desktop」 | W10 通过 |
 | M9 | `mac/Harbor.command diagnose > ~/Desktop/harbor-mac-diagnose.json` | 保存脱敏诊断，附在记录中 |
 
 **Mac 专项**：触控板与滚轮滚动是否自然（[滚动映射](SCROLLING.md)）；合上盖子休眠再唤醒后能否重新打开桌面（休眠期间任务暂停属预期）。
@@ -76,14 +76,14 @@ Mac 上 `route` 应为 `mac`。Windows 上用 `py -3 -IBS tools/probe_host.py --
 | 步骤 | 操作 | 预期 |
 | --- | --- | --- |
 | P1 | 解压源码 ZIP 到新目录（或全新 `git clone`），在该目录 PowerShell 运行 `.\Harbor.cmd --check` | 输出 `Windows launcher: source and dashboard OK.` |
-| P2 | 双击 `Harbor.cmd` →「工作区」页 →「准备专用环境」→ 选项目外的本机目录（如 `D:\Labs`）→ 确认 | 5–15 分钟后提示“专用环境 AgentHarbor-Lab 已创建并配置” |
-| P3 | 「下载或补齐离线包」→ 选另一个空目录（如 `D:\harbor-amd64`），确认下载约 1.76 GB；完成后「校验已有离线包」 | 校验通过 |
-| P4 | 勾选「允许本次唤醒」→「新建离线工作区」→ 选离线包目录 → 就绪后「打开桌面」 | 独立 Edge / Chrome 窗口显示桌面（W1），无证书警告 |
-| P5 | 在离线工作区完成 W2–W5、W9；「停机并保留」后「重开离线工作区」 | 文件仍在（W10 的文件部分） |
-| P6 | 「新建联网工作区」→ 填写代理参数 → 确认联网检查并启动 | 出口检查通过，内部 Chrome 显示窗口或首次启动提示（W7） |
-| P7 | 「打开桌面」，完成 W6、W8（使用测试账号）、W11（可选） | 见功能清单 |
-| P8 | 「停机并保留」→「重开联网工作区」（重新输入密钥） | Chrome / Claude 登录状态仍在（W10） |
-| P9 | 「诊断与临时预览」页按需执行「检查专用引擎」「演练代理与 DNS 故障」 | 结果截图或文字入档 |
+| P2 | 双击 `Harbor.cmd` →「Workspaces」页 →「Prepare dedicated environment」→ 选项目外的本机目录（如 `D:\Labs`）→ 确认 | 5–15 分钟后提示“专用环境 AgentHarbor-Lab 已创建并配置” |
+| P3 | 「Download or complete offline bundle」→ 选另一个空目录（如 `D:\harbor-amd64`），确认下载约 1.76 GB；完成后「Verify existing offline bundle」 | 校验通过 |
+| P4 | 勾选「Allow wake this time」→「New offline workspace」→ 选离线包目录 → 就绪后「Open desktop」 | 独立 Edge / Chrome 窗口显示桌面（W1），无证书警告 |
+| P5 | 在离线工作区完成 W2–W5、W9；「Stop and keep」后「Reopen offline workspace」 | 文件仍在（W10 的文件部分） |
+| P6 | 「New connected workspace」→ 填写代理参数 → 确认联网检查并启动 | 出口检查通过，内部 Chrome 显示窗口或首次启动提示（W7） |
+| P7 | 「Open desktop」，完成 W6、W8（使用测试账号）、W11（可选） | 见功能清单 |
+| P8 | 「Stop and keep」→「Reopen connected workspace」（重新输入密钥） | Chrome / Claude 登录状态仍在（W10） |
+| P9 | 「Diagnostics and temporary preview」页按需执行「Check dedicated engine」「Rehearse proxy and DNS failure」 | 结果截图或文字入档 |
 
 **Windows 专项**：中文路径下的源码目录能否启动；高 DPI（150% / 200% 缩放）下桌面清晰度与指针位置；睡眠唤醒后能否重开工作区。
 

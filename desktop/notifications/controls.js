@@ -7,7 +7,7 @@
   root.id = 'harbor-controls';
   root.className = 'sidebar-section allow-native-input';
   root.hidden = true;
-  root.setAttribute('aria-label', 'Harbor 桌面操作');
+  root.setAttribute('aria-label', 'Harbor desktop actions');
   root.innerHTML = `
     <style>
       #harbor-controls{position:static;width:100%;max-width:100%;min-width:0;font:13px/1.5 system-ui,sans-serif;color:inherit;margin-bottom:10px;overflow:hidden}
@@ -31,32 +31,32 @@
       #harbor-controls .harbor-confirm{padding:12px;border:1px solid #b6a072;border-radius:10px;margin-top:12px}
       #harbor-controls .harbor-confirm p{margin:0 0 10px;font-size:12px}
     </style>
-    <button type="button" class="harbor-toggle sidebar-section-header" aria-expanded="false" aria-controls="harbor-body"><span class="harbor-mark" aria-hidden="true">◈</span><strong>Harbor 常用操作</strong><span class="harbor-chevron" aria-hidden="true">+</span></button>
+    <button type="button" class="harbor-toggle sidebar-section-header" aria-expanded="false" aria-controls="harbor-body"><span class="harbor-mark" aria-hidden="true">◈</span><strong>Harbor actions</strong><span class="harbor-chevron" aria-hidden="true">+</span></button>
     <div class="harbor-body" id="harbor-body">
-      <p class="harbor-caption">你的远程工作台 · 常用操作一处打开</p>
-      <div class="harbor-app"><h3>Claude Desktop</h3><div class="harbor-status" data-status="claude">正在连接桌面…</div><div class="harbor-row">
-        <button type="button" class="harbor-action harbor-primary" data-action="open-claude" disabled>打开 Claude</button>
-        <button type="button" class="harbor-action" data-action="install-claude" hidden>安装 Claude</button>
-        <button type="button" class="harbor-action" data-action="update-claude" disabled>更新 Claude Desktop</button>
-        <button type="button" class="harbor-action" data-action="setup-keyring" hidden>配置钥匙串</button>
+      <p class="harbor-caption">Your remote workbench · common actions in one place</p>
+      <div class="harbor-app"><h3>Claude Desktop</h3><div class="harbor-status" data-status="claude">Connecting to desktop…</div><div class="harbor-row">
+        <button type="button" class="harbor-action harbor-primary" data-action="open-claude" disabled>Open Claude</button>
+        <button type="button" class="harbor-action" data-action="install-claude" hidden>Install Claude</button>
+        <button type="button" class="harbor-action" data-action="update-claude" disabled>Update Claude Desktop</button>
+        <button type="button" class="harbor-action" data-action="setup-keyring" hidden>Set up keyring</button>
       </div></div>
-      <div class="harbor-app"><h3>Chrome 浏览器</h3><div class="harbor-status" data-status="chrome">正在检查安装…</div><div class="harbor-row">
-        <button type="button" class="harbor-action harbor-primary" data-action="open-browser" disabled>打开浏览器</button>
-        <button type="button" class="harbor-action" data-action="install-chrome" hidden>安装浏览器</button>
+      <div class="harbor-app"><h3>Chrome</h3><div class="harbor-status" data-status="chrome">Checking install…</div><div class="harbor-row">
+        <button type="button" class="harbor-action harbor-primary" data-action="open-browser" disabled>Open Chrome</button>
+        <button type="button" class="harbor-action" data-action="install-chrome" hidden>Install Chrome</button>
       </div></div>
       <div class="harbor-app" data-claude-code hidden><h3>Claude Code CLI</h3><div class="harbor-status" data-status="claude-code"></div><div class="harbor-row">
-        <button type="button" class="harbor-action" data-action="update-claude-code" disabled>升级 Claude Code</button>
+        <button type="button" class="harbor-action" data-action="update-claude-code" disabled>Update Claude Code</button>
       </div></div>
-      <div class="harbor-row"><button type="button" class="harbor-action" data-action="open-terminal" disabled>终端</button><button type="button" class="harbor-action" data-action="workspace-browser" disabled>工作区 1</button><button type="button" class="harbor-action" data-action="workspace-claude" disabled>工作区 2</button></div>
+      <div class="harbor-row"><button type="button" class="harbor-action" data-action="open-terminal" disabled>Terminal</button><button type="button" class="harbor-action" data-action="workspace-browser" disabled>Workspace 1</button><button type="button" class="harbor-action" data-action="workspace-claude" disabled>Workspace 2</button></div>
       <p class="harbor-note" data-target></p>
       <div data-links hidden><p class="harbor-note" data-link-status></p><div class="harbor-row">
-        <button type="button" class="harbor-action" data-action="connect-links" disabled>启动链接转发</button>
-        <button type="button" class="harbor-action" data-action="disconnect-links" disabled>停止链接转发</button>
+        <button type="button" class="harbor-action" data-action="connect-links" disabled>Start link forwarding</button>
+        <button type="button" class="harbor-action" data-action="disconnect-links" disabled>Stop link forwarding</button>
       </div></div>
-      <div class="harbor-confirm" hidden><p></p><div class="harbor-row"><button type="button" class="harbor-action harbor-primary" data-confirm>确认继续</button><button type="button" class="harbor-action" data-cancel>取消</button></div></div>
-      <p class="harbor-message" role="status" aria-live="polite">正在连接…</p>
-      <details><summary>操作日志</summary><pre data-log></pre></details>
-      <details><summary>第一次使用</summary><p>先安装浏览器，再安装可选的 Claude。安装可能需要几分钟，刷新页面后可继续查看进度。</p><p>Claude 首次登录时，请在远程桌面设置非空钥匙串密码。项目放在 /config/projects，可通过 Selkies 文件管理器上传。</p><p>打开应用会切换到已有窗口。更新前请从 Claude 菜单正常退出；更新不会结束正在运行的任务。</p><p>快捷键备用：Control+Return，松开后按 d 打开菜单；按 1 / 2 切换工作区。</p></details>
+      <div class="harbor-confirm" hidden><p></p><div class="harbor-row"><button type="button" class="harbor-action harbor-primary" data-confirm>Confirm</button><button type="button" class="harbor-action" data-cancel>Cancel</button></div></div>
+      <p class="harbor-message" role="status" aria-live="polite">Connecting…</p>
+      <details><summary>Activity log</summary><pre data-log></pre></details>
+      <details><summary>First time here</summary><p>Install Chrome first, then optionally Claude. Installs can take a few minutes; refresh the page to keep watching progress.</p><p>When Claude first signs in, set a non-empty keyring password on the remote desktop. Projects live in /config/projects and can be uploaded with the Selkies file manager.</p><p>Opening an app switches to its existing window. Quit Claude normally from its menu before updating; updates do not end running tasks.</p><p>Keyboard fallback: press Control+Return, release, then d opens the menu; 1 / 2 switch workspaces.</p></details>
     </div>`;
   const $ = selector => root.querySelector(selector);
   const toggle = $('.harbor-toggle'), body = $('#harbor-body');
@@ -73,14 +73,14 @@
     try { localStorage.setItem(key, String(value)); } catch { /* Optional preference. */ }
   }
   const failureHints = new Map([
-    ['preflight', '启动准备失败，请刷新管理窗口并核验本机隔离'],
-    ['package', '安装包校验或解包失败，请检查离线包和磁盘空间'],
-    ['keyring_input', '钥匙串输入或资料检查失败，请保留原资料'],
-    ['keyring_start', '请核对钥匙串密码和应用启动情况，不要重置资料'],
-    ['container', '请检查应用容器与可执行文件'],
-    ['process', '应用会话异常结束，原因尚未确认'],
-    ['cancelled', '已取消或无法安全输入，请重新发起启动'],
-    ['launcher', '启动器无法创建进程，请检查客机资源']
+    ['preflight', 'Launch preparation failed. Refresh the launcher window and verify local isolation'],
+    ['package', 'Package verification or unpacking failed. Check the offline bundle and disk space'],
+    ['keyring_input', 'Keyring input or data check failed. Keep the existing data'],
+    ['keyring_start', 'Check the keyring password and app launch. Do not reset data'],
+    ['container', 'Check the app container and executable'],
+    ['process', 'The app session ended unexpectedly; cause not confirmed'],
+    ['cancelled', 'Cancelled, or input could not be made safely. Launch again'],
+    ['launcher', 'The launcher could not create the process. Check guest resources']
   ]);
 
   function render() {
@@ -90,8 +90,8 @@
     for (const name of ['chrome', 'claude']) {
       const app = state.apps[name];
       $(`[data-status="${name}"]`).textContent = app.installed
-        ? `${app.running ? '已打开' : '已安装'}${app.version ? ' · ' + app.version : ''}`
-        : app.present ? '安装未完成，请查看日志或联系管理员' : '尚未安装 · 点击下方按钮开始';
+        ? `${app.running ? 'Open' : 'Installed'}${app.version ? ' · ' + app.version : ''}`
+        : app.present ? 'Install incomplete. Check the log or contact the administrator' : 'Not installed · click below to start';
       const open = $(`[data-action="${name === 'chrome' ? 'open-browser' : 'open-claude'}"]`);
       const install = $(`[data-action="install-${name}"]`);
       if (state.native) {
@@ -101,25 +101,25 @@
         install.hidden = true;
         open.hidden = false;
         open.disabled = busy || !state.desktop_ready || app.first_run || (!app.running && (!state.panel || active));
-        $(`[data-status="${name}"]`).textContent = app.first_run ? '请在桌面查看 Chrome 首次启动条款'
-          : app.running ? '已打开 · 点击切换到窗口'
-          : active ? (unlock ? '启动中 · 请在 Mac 密码窗口或启动终端解锁钥匙串' : '正在启动…')
-          : failed ? `上次启动 · ${failureHints.get(state.panel.failures?.[name]) || '未完成，请刷新管理窗口核对状态'}`
-          : !state.panel ? '请先在客机连接原生启动器'
-          : state.panel.persistent ? '保留资料' : '临时会话 · 退出后丢弃资料';
+        $(`[data-status="${name}"]`).textContent = app.first_run ? 'Review the Chrome first-run terms on the desktop'
+          : app.running ? 'Open · click to switch to its window'
+          : active ? (unlock ? 'Starting · unlock the keyring in the Mac password window or launcher terminal' : 'Starting…')
+          : failed ? `Last launch · ${failureHints.get(state.panel.failures?.[name]) || 'did not finish; refresh the launcher window to check status'}`
+          : !state.panel ? 'Connect the native launcher in the guest first'
+          : state.panel.persistent ? 'Data kept' : 'Temporary session · data discarded on exit';
         continue;
       }
       open.hidden = !app.installed; install.hidden = app.installed;
       open.disabled = busy || !state.desktop_ready || app.recovery;
-      if (app.recovery) $(`[data-status="${name}"]`).textContent = '更新未完成，请查看日志和备份后恢复';
+      if (app.recovery) $(`[data-status="${name}"]`).textContent = 'Update incomplete. Check the log and backup, then recover';
       install.disabled = busy || !state.desktop_ready || app.present;
     }
     const claude = state.apps.claude;
     const links = state.panel?.links;
     $('[data-links]').hidden = !state.native || !links || links === 'disabled';
-    $('[data-link-status]').textContent = links === 'active' ? '链接通道已连接 · 不表示授权成功'
-      : links === 'connecting' ? '正在核验应用和连接两端，请稍候'
-      : links === 'failed' ? '通道未就绪，请检查两个应用窗口，勿重复提交链接' : '实验性链接转发 · 仅用于合成数据';
+    $('[data-link-status]').textContent = links === 'active' ? 'Link channel connected · does not mean authorization succeeded'
+      : links === 'connecting' ? 'Verifying the apps and both ends of the connection…'
+      : links === 'failed' ? 'Channel not ready. Check both app windows; do not submit the link again' : 'Experimental link forwarding · synthetic data only';
     const connect = $('[data-action="connect-links"]');
     const disconnect = $('[data-action="disconnect-links"]');
     const started = links === 'active' || links === 'connecting';
@@ -131,50 +131,50 @@
     $('.harbor-body details:last-child').hidden = !!state.native;
     const codeVersion = state.claude_code_version;
     $('[data-claude-code]').hidden = !codeVersion;
-    $('[data-status="claude-code"]').textContent = codeVersion ? `已安装 · ${codeVersion}` : '';
+    $('[data-status="claude-code"]').textContent = codeVersion ? `Installed · ${codeVersion}` : '';
     $('[data-action="update-claude-code"]').disabled = busy || !state.desktop_ready || !codeVersion;
     const update = $('[data-action="update-claude"]');
     update.hidden = state.native || !claude.installed;
     update.disabled = busy || !state.desktop_ready || claude.running || claude.recovery || !state.target_version || claude.version === state.target_version;
     const atTarget = state.target_version && claude.version === state.target_version;
-    update.title = atTarget ? '已达到配置的版本' : claude.running ? '请先正常退出 Claude Desktop' : '更新到仓库验证版本';
+    update.title = atTarget ? 'Already at the configured version' : claude.running ? 'Quit Claude Desktop normally first' : 'Update to the version verified in the repository';
     const keyring = $('[data-action="setup-keyring"]');
     keyring.hidden = state.native || !claude.installed || state.keyring;
     keyring.disabled = busy || claude.running || claude.recovery || !state.desktop_ready;
-    $('[data-target]').textContent = state.native ? '原生应用由客机启动器管理。请勿在网页输入钥匙串密码。'
-      : atTarget ? `Claude Desktop 已达到配置的版本 ${state.target_version}。`
-      : claude.running ? '更新前请先正常退出 Claude Desktop。'
-      : `Claude Desktop 更新目标：${state.target_version || '未配置'}（仓库验证版本）`;
-    $('[data-log]').textContent = state.log || '还没有操作记录。';
+    $('[data-target]').textContent = state.native ? 'Native apps are managed by the guest launcher. Do not type the keyring password into a web page.'
+      : atTarget ? `Claude Desktop is at the configured version ${state.target_version}.`
+      : claude.running ? 'Quit Claude Desktop normally before updating.'
+      : `Claude Desktop update target: ${state.target_version || 'not configured'} (verified in the repository)`;
+    $('[data-log]').textContent = state.log || 'No activity yet.';
     const submitted = state.native && state.job?.state === 'succeeded'
       && ['open-browser', 'open-claude', 'connect-links', 'disconnect-links'].includes(state.job.action);
-    if (!pending) message.textContent = state.busy ? '操作正在执行，可收起面板或刷新页面。'
-      : submitted ? '' : state.job?.message || (state.desktop_ready ? '桌面已连接，选择一个操作开始。' : '桌面尚未就绪，稍后自动重试。');
+    if (!pending) message.textContent = state.busy ? 'Operation running. You can collapse the panel or refresh the page.'
+      : submitted ? '' : state.job?.message || (state.desktop_ready ? 'Desktop connected. Choose an action to start.' : 'Desktop not ready yet; retrying automatically.');
     $('[data-confirm]').disabled = busy || !state.desktop_ready;
   }
   async function refresh() {
     clearTimeout(timer);
     try {
       const response = await fetch(new URL('status', base), {credentials: 'same-origin', cache: 'no-store'});
-      if (!response.ok) throw new Error([401, 403].includes(response.status) ? '此会话需要桌面控制权限。' : '操作服务尚未就绪。');
+      if (!response.ok) throw new Error([401, 403].includes(response.status) ? 'This session needs desktop control permission.' : 'The action service is not ready yet.');
       state = await response.json(); render();
     } catch (error) {
       state = null; render();
-      message.textContent = error.message || '暂时无法连接，正在重试。';
+      message.textContent = error.message || 'Cannot connect right now; retrying.';
     }
     const starting = state?.panel?.active.some(name => !state.apps[name].running && !state.apps[name].first_run);
     timer = setTimeout(refresh, state?.busy || starting ? 2000 : 10000);
   }
   async function send(action) {
     sending = true; pending = null; confirmation.hidden = true; render();
-    message.textContent = '正在提交操作…';
+    message.textContent = 'Submitting…';
     try {
       const response = await fetch(new URL('action', base), {method: 'POST', credentials: 'same-origin',
         headers: {'Content-Type': 'application/json', 'X-Harbor-Action': '1'}, body: JSON.stringify({action})});
       if (!response.ok) throw new Error(await response.text());
     } catch (error) {
       // A lost response may already have started the operation. Never auto-retry POST.
-      message.textContent = '提交未确认，请刷新状态或查看日志后再操作：' + error.message;
+      message.textContent = 'Submission not confirmed. Refresh status or check the log before trying again: ' + error.message;
       sending = false;
       // Leave the message visible until the next status refresh.
       timer = setTimeout(refresh, 3000);
@@ -187,11 +187,11 @@
     if (action.startsWith('install-') || action.startsWith('update-') || action === 'setup-keyring') {
       pending = action; confirmation.hidden = false;
       confirmation.querySelector('p').textContent = action === 'update-claude'
-        ? `更新到 ${state.target_version}：校验官方安装包，备份应用层与个人状态，再原地更新。备份包含登录凭据，仅保存在此桌面。需要足够磁盘空间；请先退出 Claude。`
-        : action === 'update-claude-code' ? '使用现有代理运行官方 claude update，按 Claude Code 的发布通道检查并安装更新。'
-        : action === 'setup-keyring' ? '在现有 Claude 应用层内安装固定版本的钥匙串组件。请先退出 Claude；不会修改宿主机。'
-        : `下载仓库锁定的${action === 'install-chrome' ? '浏览器' : 'Claude 和钥匙串组件'}，使用当前代理安装。不会覆盖已有应用目录。`;
-      message.textContent = '确认后开始，可在操作日志中查看进度。';
+        ? `Update to ${state.target_version}: verifies the official installer, backs up the app layer and personal state, then updates in place. The backup contains sign-in credentials and stays on this desktop only. Needs enough disk space; quit Claude first.`
+        : action === 'update-claude-code' ? 'Runs the official claude update through the existing proxy, checking and installing updates from the Claude Code release channel.'
+        : action === 'setup-keyring' ? 'Installs pinned keyring components inside the existing Claude app layer. Quit Claude first; the host is not changed.'
+        : `Downloads the ${action === 'install-chrome' ? 'Chrome' : 'Claude and keyring components'} pinned in the repository and installs through the current proxy. Existing app folders are not overwritten.`;
+      message.textContent = 'Starts after you confirm. Follow progress in the activity log.';
       $('[data-confirm]').focus();
     } else send(action);
   });

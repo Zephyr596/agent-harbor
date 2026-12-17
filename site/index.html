@@ -248,7 +248,7 @@
       <p class="sub">Pick your platform. Every route needs your own Shadowsocks-2022 server: address, port and a 16-byte Base64 key.</p>
     </div>
     <div class="qs-card">
-      <p class="intro">Other egress backends are on the roadmap. The launchers and installer prompts are in Chinese for now, so button labels are given in both languages.</p>
+      <p class="intro">Other egress backends are on the roadmap.</p>
       <div class="tone-tabs quickstart">
         <div class="tone-tabs-list quickstart-tabs" role="tablist" aria-label="Platform" hidden>
           <button class="tone-tabs-trigger tone-focus" id="qs-mac" data-os="mac" type="button" role="tab" aria-controls="qs-mac-panel" aria-selected="true">macOS</button>
@@ -267,10 +267,10 @@
                 <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#qs-mac-clone" aria-label="Copy git command" hidden>Copy</button>
               </div>
             </li>
-            <li>Double-click <code>mac/Harbor.command</code>. If Colima or the Docker CLI is missing, choose <b>Prepare missing tools with Homebrew</b> (用 Homebrew 准备缺少的工具).</li>
-            <li>Choose <b>Download or complete offline bundle</b> (下载或补齐离线包), pick an empty folder outside the project, check the size, then confirm. The full bundle is about 1.4 GB.</li>
-            <li>Choose <b>Create workspace</b> (创建工作空间), enter your proxy address, port and key in the native dialog, then <b>Create and open</b> (创建并打开). The guest gets 3 CPUs and 4 GiB of RAM.</li>
-            <li>The desktop opens in your browser. Open Chrome from the Harbor sidebar to sign in. Later, choose <b>Open browser desktop</b> (打开浏览器桌面) to return.</li>
+            <li>Double-click <code>mac/Harbor.command</code>. If Colima or the Docker CLI is missing, choose <b>Prepare missing tools with Homebrew</b>.</li>
+            <li>Choose <b>Download or complete offline bundle</b>, pick an empty folder outside the project, check the size, then confirm. The full bundle is about 1.4 GB.</li>
+            <li>Choose <b>Create workspace</b>, enter your proxy address, port and key in the native dialog, then <b>Create and open</b>. The guest gets 3 CPUs and 4 GiB of RAM.</li>
+            <li>The desktop opens in your browser. Open Chrome from the Harbor sidebar to sign in. Later, choose <b>Open browser desktop</b> to return.</li>
           </ol>
           <p class="note">If the browser shows a certificate warning, close the tab instead of clicking through. The <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.md">full Mac guide</a> (Chinese) covers the unsigned DMG build, stopping and egress changes.</p>
         </div>
@@ -287,10 +287,10 @@
                 <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#qs-wsl" aria-label="Copy WSL command" hidden>Copy</button>
               </div>
             </li>
-            <li>Double-click <code>Harbor.cmd</code> (not as administrator). Choose <b>Prepare dedicated environment</b> (准备专用环境): it downloads a pinned Ubuntu 24.04 WSL image (about 340 MB), registers <code>AgentHarbor-Lab</code> and installs Docker inside it.</li>
-            <li>Choose <b>Download or complete offline bundle</b> (下载或补齐离线包) into an empty folder outside the project. About 1.76 GB.</li>
-            <li>Choose <b>New connected workspace</b> (新建联网工作区), enter your proxy, tick <b>Allow wake this time</b> (允许本次唤醒), then <b>Confirm network check and start</b> (确认联网检查并启动).</li>
-            <li>Click <b>Open desktop</b> (打开桌面). When done, use <b>Stop and keep</b> (停机并保留).</li>
+            <li>Double-click <code>Harbor.cmd</code> (not as administrator). Choose <b>Prepare dedicated environment</b>: it downloads a pinned Ubuntu 24.04 WSL image (about 340 MB), registers <code>AgentHarbor-Lab</code> and installs Docker inside it.</li>
+            <li>Choose <b>Download or complete offline bundle</b> into an empty folder outside the project. About 1.76 GB.</li>
+            <li>Choose <b>New connected workspace</b>, enter your proxy, tick <b>Allow wake this time</b>, then <b>Confirm network check and start</b>.</li>
+            <li>Click <b>Open desktop</b>. When done, use <b>Stop and keep</b>.</li>
           </ol>
           <p class="note">The network check queries your public IP through the proxy and confirms a direct connection is blocked. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.md">Full Windows guide</a> (Chinese).</p>
         </div>

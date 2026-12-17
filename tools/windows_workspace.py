@@ -308,13 +308,13 @@ def browser_trial(process, certificate):
 
 
 SESSION_STAGES = {
-    'wake': '唤醒 AgentHarbor-Lab 并等待专用引擎',
-    'cache': '核对客机中的公开底座缓存', 'templates': '传输公开模板，不重传底座',
-    'engine': '复查专用环境和引擎', 'bundle': '校验本机离线包与模板', 'preflight': '核对客机目录、端口与工作区身份',
-    'transfer': '传输并复核离线包', 'configuration': '核对独立出口配置和时区', 'images': '离线导入镜像并准备防火墙',
-    'isolation': '启动桌面并检查网络隔离', 'chrome': '核对内部 Chrome 安装和策略', 'egress': '检查独立出口和直连阻断',
-    'window': '等待内部 Chrome 窗口', 'https': '核对本机桌面证书和页面', 'running': '保持工作区连接',
-    'stop': '停机并核对清理和数据保留结果',
+    'wake': 'Wake AgentHarbor-Lab and wait for the dedicated engine',
+    'cache': 'Check the public base cache in the guest', 'templates': 'Transfer public templates without resending the base',
+    'engine': 'Recheck the dedicated environment and engine', 'bundle': 'Verify the local offline bundle and templates', 'preflight': 'Check guest folders, ports and workspace identity',
+    'transfer': 'Transfer and recheck the offline bundle', 'configuration': 'Check the independent egress configuration and timezone', 'images': 'Import images offline and prepare the firewall',
+    'isolation': 'Start the desktop and check network isolation', 'chrome': 'Check the internal Chrome install and policy', 'egress': 'Check independent egress and direct-connection blocking',
+    'window': 'Wait for the internal Chrome window', 'https': 'Check the local desktop certificate and page', 'running': 'Keep the workspace connected',
+    'stop': 'Stop and check cleanup and data retention',
 }
 PREFLIGHT_ERRORS = {'session_busy', 'engine_not_empty', 'port_unavailable', 'profile_missing', 'profile_unsafe',
                     'profile_unconfirmed', 'profile_exists'}
@@ -471,7 +471,7 @@ def run_session(folder, mode, wait_for_stop, settings, advance, cache, wake):
 
 
 def terminal_session(process, certificate):
-    print('离线工作区已就绪：https://127.0.0.1:3001/ 。不要跳过证书警告或登录。保存文件后按回车停机。',
+    print('Offline workspace ready: https://127.0.0.1:3001/ . Do not skip certificate warnings or sign in. Save your files, then press Enter to stop.',
           file=sys.stderr, flush=True)
     if not sys.stdin.readline() or process.poll() is not None:
         raise ValueError('Terminal session interrupted')

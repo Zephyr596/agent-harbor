@@ -180,10 +180,10 @@ class WslPrepare(unittest.TestCase):
         import runpy
         dashboard = runpy.run_path(str(ROOT / 'tools/windows_dashboard.pyw'))
         summary = dashboard['summary']
-        self.assertIn('已创建并配置', summary(dict(ok=True, registered=True, provisioned=True)))
+        self.assertIn('created and configured', summary(dict(ok=True, registered=True, provisioned=True)))
         for error in ('distro_exists', 'import_space', 'image_unconfirmed', 'provision_failed', 'import_directory'):
             self.assertIn(error, dashboard['ERRORS'])
-            self.assertNotEqual(summary({'error': error}), '未能完成操作。')
+            self.assertNotEqual(summary({'error': error}), 'The operation did not finish.')
 
 
 if __name__ == '__main__':

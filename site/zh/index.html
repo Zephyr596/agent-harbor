@@ -248,7 +248,7 @@
       <p class="sub">选择你的平台。所有路线都需要你自己的 Shadowsocks-2022 服务器：地址、端口和 16 字节 Base64 密钥。</p>
     </div>
     <div class="qs-card">
-      <p class="intro">其他出口后端在路线图中。</p>
+      <p class="intro">其他出口后端在路线图中。启动器界面为英文，下文按钮名与界面一致。</p>
       <div class="tone-tabs quickstart">
         <div class="tone-tabs-list quickstart-tabs" role="tablist" aria-label="平台" hidden>
           <button class="tone-tabs-trigger tone-focus" id="qs-mac" data-os="mac" type="button" role="tab" aria-controls="qs-mac-panel" aria-selected="true">macOS</button>
@@ -267,10 +267,10 @@
                 <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#qs-mac-clone" aria-label="复制 git 命令" hidden>复制</button>
               </div>
             </li>
-            <li>双击 <code>mac/Harbor.command</code>。缺少 Colima 或 Docker CLI 时，选择<b>用 Homebrew 准备缺少的工具</b>。</li>
-            <li>选择<b>下载或补齐离线包</b>，选一个项目外的空目录，确认大小后开始。完整离线包约 1.4 GB。</li>
-            <li>选择<b>创建工作空间</b>，在系统对话框中填写代理地址、端口和密钥，再点<b>创建并打开</b>。虚拟机分配 3 个 CPU 和 4 GiB 内存。</li>
-            <li>桌面会在浏览器中打开。从 Harbor 侧栏打开 Chrome 登录。之后选择<b>打开浏览器桌面</b>即可回来。</li>
+            <li>双击 <code>mac/Harbor.command</code>。缺少 Colima 或 Docker CLI 时，选择<b>Prepare missing tools with Homebrew</b>。</li>
+            <li>选择<b>Download or complete offline bundle</b>，选一个项目外的空目录，确认大小后开始。完整离线包约 1.4 GB。</li>
+            <li>选择<b>Create workspace</b>，在系统对话框中填写代理地址、端口和密钥，再点<b>Create and open</b>。虚拟机分配 3 个 CPU 和 4 GiB 内存。</li>
+            <li>桌面会在浏览器中打开。从 Harbor 侧栏打开 Chrome 登录。之后选择<b>Open browser desktop</b>即可回来。</li>
           </ol>
           <p class="note">如果浏览器出现证书警告，请关闭标签页，不要点击继续。<a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.md">完整 Mac 指南</a>包含未签名 DMG 构建、停机和更换出口。</p>
         </div>
@@ -287,10 +287,10 @@
                 <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#qs-wsl" aria-label="复制 WSL 命令" hidden>复制</button>
               </div>
             </li>
-            <li>双击 <code>Harbor.cmd</code>（不要以管理员身份）。选择<b>准备专用环境</b>：它会下载固定版本的 Ubuntu 24.04 WSL 镜像（约 340 MB），注册 <code>AgentHarbor-Lab</code> 并在其中安装 Docker。</li>
-            <li>选择<b>下载或补齐离线包</b>，放到项目外的空目录。约 1.76 GB。</li>
-            <li>选择<b>新建联网工作区</b>，填写代理，勾选<b>允许本次唤醒</b>，再点<b>确认联网检查并启动</b>。</li>
-            <li>点击<b>打开桌面</b>。用完后选择<b>停机并保留</b>。</li>
+            <li>双击 <code>Harbor.cmd</code>（不要以管理员身份）。选择<b>Prepare dedicated environment</b>：它会下载固定版本的 Ubuntu 24.04 WSL 镜像（约 340 MB），注册 <code>AgentHarbor-Lab</code> 并在其中安装 Docker。</li>
+            <li>选择<b>Download or complete offline bundle</b>，放到项目外的空目录。约 1.76 GB。</li>
+            <li>选择<b>New connected workspace</b>，填写代理，勾选<b>Allow wake this time</b>，再点<b>Confirm network check and start</b>。</li>
+            <li>点击<b>Open desktop</b>。用完后选择<b>Stop and keep</b>。</li>
           </ol>
           <p class="note">联网检查会经代理查询公网 IP，并确认直连被阻断。<a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.md">完整 Windows 指南</a>。</p>
         </div>

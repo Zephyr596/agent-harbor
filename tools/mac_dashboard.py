@@ -329,7 +329,7 @@ def manage(args, execute, error, session=None):
     restore_result = None
     tools_result = None
     while True:
-        print('正在检查本机工作空间，不探测公网…', flush=True)
+        print('Checking the local workspace, without probing the public network…', flush=True)
         report = inspect_workspace(args, execute, error)
         if tools_result:
             ready = tools_result == 'finished' and report['vm'] == 'absent' and not report.get('blockers')
@@ -448,7 +448,7 @@ def manage(args, execute, error, session=None):
                 continue
             if action == 'check-egress':
                 report.pop('egress_result', None)
-                print('正在检查出口，请等待结果…', flush=True)
+                print('Checking egress, please wait for the result…', flush=True)
                 report.update(egress_snapshot(request(args, action), execute, error))
                 continue
             if action in ('open', 'open-links'):

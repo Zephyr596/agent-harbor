@@ -24,10 +24,10 @@ def hash_entry(digest, meta):
 
 def destination(root, target):
     if not target.is_absolute() or target.is_symlink() or target.exists():
-        raise SnapshotError('目标须为尚不存在的绝对路径。')
+        raise SnapshotError('The target must be an absolute path that does not exist yet.')
     target = target.parent.resolve(strict=True) / target.name
     if target.is_relative_to(root) or target.name in ('', '..') or not target.parent.is_dir():
-        raise SnapshotError('请在项目外选择可信的私有目录。')
+        raise SnapshotError('Choose a trusted private folder outside the project.')
     return target
 
 
@@ -37,7 +37,7 @@ def inspect_tree(source, output=None, names=None):
         native = source / 'native-data'
         if native.exists() or native.is_symlink():
             if native.is_symlink() or not native.is_dir() or native.stat().st_mode & 0o077:
-                raise SnapshotError('原生应用资料目录必须为私有普通目录。')
+                raise SnapshotError('The native app data folder must be a private regular folder.')
             names.append('native-data')
     digest = hashlib.sha256()
     links = {}
@@ -59,7 +59,7 @@ def inspect_tree(source, output=None, names=None):
                 shutil.copystat(path, target, follow_symlinks=False)
         elif stat.S_ISDIR(info.st_mode):
             if path.is_mount():
-                raise SnapshotError('数据内有独立挂载，请单独核对后迁移。')
+                raise SnapshotError('The data contains separate mounts; check them separately before migrating.')
             if target:
                 target.mkdir(mode=0o700)
             for child in sorted(path.iterdir()):
@@ -85,13 +85,13 @@ def inspect_tree(source, output=None, names=None):
                 if target:
                     shutil.copy2(path, target)
         else:
-            raise SnapshotError('数据包含不支持的特殊文件，未生成副本。')
+            raise SnapshotError('The data contains unsupported special files; no copy was made.')
         hash_entry(digest, meta)
 
     for name in names:
         path = source / name
         if path.is_symlink() or (not path.is_file() if name == '.env' else not path.is_dir()):
-            raise SnapshotError('配置或数据目录缺失，或使用了符号链接。')
+            raise SnapshotError('The configuration or data folder is missing, or uses a symlink.')
         visit(path)
     return digest.hexdigest(), counts
 
@@ -104,7 +104,7 @@ def backup(root, target, stopped):
         stage.mkdir(mode=0o700)
         digest, counts = inspect_tree(root, stage)
         if inspect_tree(stage)[0] != digest:
-            raise SnapshotError('副本内容、权限或 UID/GID 不一致，请核对文件系统和所有者。')
+            raise SnapshotError('Copy contents, permissions or UID/GID do not match; check the filesystem and owner.')
         stopped()
         metadata = {'format': 1, 'deployment': fingerprint(root), 'sha256': digest}
         (stage / 'snapshot.json').write_text(json.dumps(metadata) + '\n')
@@ -114,13 +114,13 @@ def backup(root, target, stopped):
 
 def read_snapshot(root, source):
     if not source.is_absolute() or source.is_symlink() or not source.is_dir() or source.stat().st_mode & 0o077:
-        raise SnapshotError('请指定权限为 700 的私有备份绝对路径。')
+        raise SnapshotError('Give an absolute path to a private backup with permissions 700.')
     source = source.resolve()
     if source.is_relative_to(root) or root.is_relative_to(source) or (source / 'snapshot.json').is_symlink():
-        raise SnapshotError('源、目标和当前项目必须分开存放。')
+        raise SnapshotError('Source, target and the current project must be kept apart.')
     metadata = json.loads((source / 'snapshot.json').read_text())
     if not isinstance(metadata, dict) or metadata.get('format') != 1:
-        raise SnapshotError('无法识别备份格式。')
+        raise SnapshotError('Unrecognized backup format.')
     return source, metadata
 
 
@@ -133,9 +133,9 @@ def publish_new(stage, target):
         exclusive = 4
         result = libc.renamex_np(os.fsencode(stage), os.fsencode(target), exclusive)
     else:
-        raise SnapshotError('当前系统不支持无覆盖发布。')
+        raise SnapshotError('This system does not support publishing without overwriting.')
     if result != 0:
-        raise SnapshotError('无法发布恢复目录，请确认目标不存在且文件系统支持无覆盖重命名。')
+        raise SnapshotError('Cannot publish the restore folder; make sure the target does not exist and the filesystem supports no-overwrite rename.')
 
 
 def restore(root, source, target, configuration, archive_loader=None):
@@ -143,7 +143,7 @@ def restore(root, source, target, configuration, archive_loader=None):
     if not archive_loader:
         source, metadata = read_snapshot(root, source)
         if target.is_relative_to(source):
-            raise SnapshotError('请在备份目录外恢复。')
+            raise SnapshotError('Restore outside the backup folder.')
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         stage = Path(temp) / 'deployment'
         stage.mkdir(mode=0o700)
@@ -152,28 +152,28 @@ def restore(root, source, target, configuration, archive_loader=None):
         else:
             digest, counts = inspect_tree(source, stage)
             if metadata.get('sha256') != digest:
-                raise SnapshotError('备份内容已变化，拒绝恢复。')
+                raise SnapshotError('The backup contents changed; refusing to restore.')
         restored_digest, restored_counts = inspect_tree(stage)
         if metadata.get('sha256') != restored_digest:
-            raise SnapshotError('备份已变化或无法还原原有权限，拒绝恢复。')
+            raise SnapshotError('The backup changed or the original permissions cannot be restored; refusing to restore.')
         manifest = root / 'checksums.sha256'
         shutil.copy2(manifest, stage / manifest.name)
         if metadata.get('deployment') != fingerprint(stage):
-            raise SnapshotError('需要与源工作站完全相同的交付版本。')
+            raise SnapshotError('Needs exactly the same delivered version as the source workstation.')
         for line in manifest.read_text().splitlines():
             expected, name = line.split('  ', 1)
             path = Path(name)
             if path.is_absolute() or '..' in path.parts or path.parts[0] in ('.env', 'webtop-data', 'native-data', '.harbor'):
-                raise SnapshotError('交付清单包含不安全的路径。')
+                raise SnapshotError('The delivery manifest contains an unsafe path.')
             output = stage / path
             output.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / path, output)
             if hashlib.sha256(output.read_bytes()).hexdigest() != expected:
-                raise SnapshotError('模板复制校验失败。')
+                raise SnapshotError('Template copy verification failed.')
         values, proxy = configuration(stage)
         owner = (stage / 'webtop-data').stat()
         if (owner.st_uid, owner.st_gid) != (int(values['SANDBOX_UID']), int(values['SANDBOX_GID'])):
-            raise SnapshotError('桌面所有者与配置不一致。')
+            raise SnapshotError('The desktop owner does not match the configuration.')
         # Proxy credentials must stay private regardless of the caller's umask.
         descriptor = os.open(stage / 'config/sing-box.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         with os.fdopen(descriptor, 'w') as output:

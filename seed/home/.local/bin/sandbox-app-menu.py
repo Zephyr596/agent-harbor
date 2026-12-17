@@ -2,9 +2,9 @@
 import curses,os,subprocess
 
 OPTIONS = [
-    ('浏览器（仅容器隔离）', ['/config/.local/bin/sandbox-browser']),
-    ('终端', ['/config/.local/bin/sandbox-terminal']),
-    ('运行其他命令…', ['/usr/bin/i3-input','-f','pango:DejaVu Sans Mono 11',
+    ('Browser (container isolation only)', ['/config/.local/bin/sandbox-browser']),
+    ('Terminal', ['/config/.local/bin/sandbox-terminal']),
+    ('Run another command…', ['/usr/bin/i3-input','-f','pango:DejaVu Sans Mono 11',
                     '-P','Run app: ', '-F','exec --no-startup-id env PATH=/config/.local/bin:/usr/local/bin:/usr/bin:/bin %s']),
     ('Claude Desktop', ['/config/.local/bin/sandbox-claude-desktop']),
 ]
@@ -21,11 +21,11 @@ def menu(screen):
             if 0<=y<h:
                 try:screen.addstr(y,2,text[:max(0,(w-4)//2)],attr)
                 except curses.error:pass
-        line(1,'应用启动器 / Applications',curses.A_BOLD)
-        line(3,'↑↓ 选择   Enter 打开   Esc 关闭')
+        line(1,'Applications',curses.A_BOLD)
+        line(3,'↑↓ select   Enter open   Esc close')
         for n,(label,_) in enumerate(OPTIONS):
             line(5+n*2,f'{n+1}. {label}',curses.A_REVERSE if n==selected else 0)
-        line(min(h-2,15),'也可直接按 1 / 2 / 3 / 4')
+        line(min(h-2,15),'Or press 1 / 2 / 3 / 4')
         screen.refresh()
         k=screen.get_wch()
         if k in ('\x1b','q','Q'):return None

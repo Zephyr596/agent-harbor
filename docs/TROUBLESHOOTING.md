@@ -31,7 +31,7 @@ Apple Silicon 本机实验请先运行 `mac/Harbor.command diagnose`。首次部
 
 ## 独立出口诊断
 
-Mac 管理窗口执行「检查独立出口」后，可在刷新前复制脱敏诊断。`egress_detail` 说明本次结果。检查失败时先不要登录，不要关闭防火墙、添加直连 DNS 或自动切换代理。
+Mac 管理窗口执行「Check independent egress」后，可在刷新前复制脱敏诊断。`egress_detail` 说明本次结果。检查失败时先不要登录，不要关闭防火墙、添加直连 DNS 或自动切换代理。
 
 | 类别 | 含义和下一步 |
 | --- | --- |

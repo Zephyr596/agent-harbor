@@ -57,7 +57,7 @@ class ApplicationCommands(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     CONTROLS.perform(action)
             request.assert_not_called()
-            self.assertIn('客机终端', CONTROLS.perform('open-claude'))
+            self.assertIn('guest terminal', CONTROLS.perform('open-claude'))
             request.assert_called_once_with('claude')
             current['apps']['claude']['running'] = True
             current['apps']['chrome'].update(first_run=False, running=True)

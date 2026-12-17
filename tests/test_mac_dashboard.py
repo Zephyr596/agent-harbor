@@ -138,7 +138,7 @@ class Dashboard(unittest.TestCase):
             run.side_effect = [run.return_value, Mock(stdout='cancel')]
             self.assertIsNone(dashboard.prepare_files('download-bundle', state))
             self.assertEqual(run.call_args.args[0][-3], 'download-plan')
-            self.assertIn('预计下载', run.call_args.args[0][-2])
+            self.assertIn('Estimated download', run.call_args.args[0][-2])
             self.assertNotIn(str(folder), run.call_args.args[0][-2])
             run.side_effect = [run.return_value, Mock(stdout='download'), None]
             self.assertEqual(dashboard.prepare_files('download-bundle', state), folder)
@@ -432,36 +432,36 @@ class Dashboard(unittest.TestCase):
         probe = '''function run(args) {
             const form = dashboard(JSON.parse(args[0]), args.slice(1));
             const report = JSON.parse(args[0]);
-            if (!guidance({open_failure: 'certificate'}).includes('证书')) throw Error('certificate');
+            if (!guidance({open_failure: 'certificate'}).includes('certificate')) throw Error('certificate');
             if (!guidance({blockers: ['colima_incompatible']}).includes('0.10.3')) throw Error('version');
-            if (!guidance({tools_result: 'incompatible'}).includes('未安装')) throw Error('incompatible');
-            if (ObjC.unwrap(toolsPlan('query', 'docker').buttons.firstObject.title) !== '取消') throw Error('query');
-            if (ObjC.unwrap(toolsPlan('install', 'docker').buttons.lastObject.title) !== '同意并安装') throw Error('install');
+            if (!guidance({tools_result: 'incompatible'}).includes('nothing was installed')) throw Error('incompatible');
+            if (ObjC.unwrap(toolsPlan('query', 'docker').buttons.firstObject.title) !== 'Cancel') throw Error('query');
+            if (ObjC.unwrap(toolsPlan('install', 'docker').buttons.lastObject.title) !== 'Agree and install') throw Error('install');
             report.egress = 'failed';
-            for (const [reason, hint] of [['local', '跳过公网'], ['direct', '阻止直连'], ['proxy', '隧道 DNS'], ['mismatch', '不一致']]) {
+            for (const [reason, hint] of [['local', 'public test was skipped'], ['direct', 'blocks direct'], ['proxy', 'tunneled DNS'], ['mismatch', 'does not match']]) {
                 report.egress_detail = reason;
                 if (!guidance(report).includes(hint)) throw Error(reason);
             }
             report.egress = 'passed';
             report.egress_detail = 'unspecified';
-            if (!ObjC.unwrap(dashboard(report, args.slice(1)).alert.informativeText).includes('未核对地址')) throw Error('expected IP');
+            if (!ObjC.unwrap(dashboard(report, args.slice(1)).alert.informativeText).includes('address not checked')) throw Error('expected IP');
             if (!progress('create').accessoryView.isKindOfClass($.NSProgressIndicator)) throw Error('progress');
-            if (ObjC.unwrap(selectBundle(true).prompt) !== '检查下载量') throw Error('download');
-            if (ObjC.unwrap(downloadPlan('test', true).buttons.lastObject.title) !== '同意并下载') throw Error('consent');
+            if (ObjC.unwrap(selectBundle(true).prompt) !== 'Check download size') throw Error('download');
+            if (ObjC.unwrap(downloadPlan('test', true).buttons.lastObject.title) !== 'Agree and download') throw Error('consent');
             if (Number(downloadPlan('test', false).buttons.count) !== 1) throw Error('disk');
-            if (ObjC.unwrap(selectBundle(false).prompt) !== '离线校验') throw Error('verify');
-            if (ObjC.unwrap(backupFolder().prompt) !== '停止桌面并导出') throw Error('backup');
-            if (ObjC.unwrap(backupFile().prompt) !== '离线校验' || !guidance({backup_check: 'verified'}).includes('未解包')) throw Error('check');
-            if (ObjC.unwrap(backupFile(true).prompt) !== '选择备份' || ObjC.unwrap(confirmRestore(false).buttons.firstObject.title) !== '取消') throw Error('restore');
-            if (!ObjC.unwrap(confirmRestore(true).messageText).includes('继续') || !guidance({restore_result: 'ready'}).includes('独立出口')) throw Error('retry');
+            if (ObjC.unwrap(selectBundle(false).prompt) !== 'Verify offline') throw Error('verify');
+            if (ObjC.unwrap(backupFolder().prompt) !== 'Stop desktop and export') throw Error('backup');
+            if (ObjC.unwrap(backupFile().prompt) !== 'Verify offline' || !guidance({backup_check: 'verified'}).includes('Not unpacked')) throw Error('check');
+            if (ObjC.unwrap(backupFile(true).prompt) !== 'Choose backup' || ObjC.unwrap(confirmRestore(false).buttons.firstObject.title) !== 'Cancel') throw Error('restore');
+            if (!ObjC.unwrap(confirmRestore(true).messageText).includes('Continue') || !guidance({restore_result: 'ready'}).includes('independent egress')) throw Error('retry');
             if (Number(form.menu.numberOfItems) !== 7 || Number(form.menu.indexOfSelectedItem) !== 0) throw Error('menu');
             const connected = dashboard(JSON.parse(args[0]), ['reopen', 'viewer', 'refresh', 'copy', 'disconnect']);
-            if (Number(connected.menu.numberOfItems) !== 4 || !ObjC.unwrap(connected.menu.itemAtIndex(1).title).includes('独立 Chrome') ||
-                ObjC.unwrap(connected.alert.buttons.lastObject.title) !== '断开连接') throw Error('connection');
+            if (Number(connected.menu.numberOfItems) !== 4 || !ObjC.unwrap(connected.menu.itemAtIndex(1).title).includes('separate Chrome') ||
+                ObjC.unwrap(connected.alert.buttons.lastObject.title) !== 'Disconnect') throw Error('connection');
             return ObjC.unwrap(form.alert.informativeText);
         }'''
         result = subprocess.run(['/usr/bin/osascript', '-l', 'JavaScript', '-e', script, '-e', probe,
                                  json.dumps(report), *dashboard.actions(report)], capture_output=True, text=True, timeout=15)
-        self.assertIn('独立出口：未检查', result.stdout, result.stderr)
-        self.assertIn('其中 Chrome：64 MiB · CPU 2.5%', result.stdout)
-        self.assertIn('Linux 客机已用：768 MiB', result.stdout)
+        self.assertIn('Independent egress: not checked', result.stdout, result.stderr)
+        self.assertIn('of which Chrome: 64 MiB · CPU 2.5%', result.stdout)
+        self.assertIn('Linux guest used: 768 MiB', result.stdout)

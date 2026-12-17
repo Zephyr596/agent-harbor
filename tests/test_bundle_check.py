@@ -131,7 +131,7 @@ class PortableBundle(unittest.TestCase):
             folder = Path(directory)
             plan = bundle_check.download_plan(folder, 'arm64', 'desktop')
             self.assertFalse(plan['space_ok'])
-            self.assertIn('空间不足', bundle_check.download_summary(plan))
+            self.assertIn('Not enough space', bundle_check.download_summary(plan))
             with self.assertRaisesRegex(ValueError, 'Insufficient space'):
                 fetch_images.prepare_bundle(folder)
             (folder / 'private').write_text('do not read')
