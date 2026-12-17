@@ -1,6 +1,6 @@
 # Agent Harbor roadmap
 
-> Translated from [ROADMAP.md](ROADMAP.md) (source SHA-256 `7a1bf950cb950d27`). The Chinese version is authoritative; if they differ, follow it.
+> Translated from [ROADMAP.md](ROADMAP.md) (source SHA-256 `20ca21678dd093aa`). The Chinese version is authoritative; if they differ, follow it.
 
 The goal is a lightweight, independent, persistent AI workspace used through the browser (defined in the [product definition](PRODUCT.en.md)). Near-term milestone **L3**: an agent with no private project context can, using only the public deliverables, detect, authorize, install, accept, diagnose and recover on supported devices. Ordinary users should not need to edit Compose, learn Linux or rent a server first. Every milestone is bound by the [architecture rules](ARCHITECTURE.en.md).
 
@@ -31,4 +31,4 @@ The goal is a lightweight, independent, persistent AI workspace used through the
 
 Following the [separate acceptance checklist](../validation/CLEAN-HOST.md) (Chinese), keep redacted evidence for real apps and network, proxy failure and recovery, DNS failure, shared network rebuild, a full machine reboot, keyring unlock, and upgrade rollback. Evaluate process isolation that does not rely on `--no-sandbox`; until that is solved, state the limitation clearly. Host reboots and fault injection need separate authorization and are not tried on an existing personal workstation.
 
-The project site is a static page on GitHub Pages ([site/](../site/index.html)) that only introduces the product and downloads and links to repository docs; it hosts no workspace features and collects no data. This round does not build a new runtime frontend, a generic VM manager, proxy client, chat client or multi-tenant platform. The existing browser interaction is kept; headless mode does not become the default product.
+The project site is a static page on Cloudflare Workers ([site/](../site/index.html)) that only introduces the product and downloads and links to repository docs; it hosts no workspace features and collects no data. This round does not build a new runtime frontend, a generic VM manager, proxy client, chat client or multi-tenant platform. The existing browser interaction is kept; headless mode does not become the default product.

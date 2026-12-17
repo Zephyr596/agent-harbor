@@ -1,0 +1,17 @@
+// Product site on Cloudflare Workers static assets. CI deploys it on pushes to site/**.
+// The account comes from CLOUDFLARE_ACCOUNT_ID, not from this file.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "agent-harbor-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "routes": [
+    { "pattern": "harbor.stillmatrix.com", "custom_domain": true }
+  ],
+  "workers_dev": false,
+  "preview_urls": false
+}
