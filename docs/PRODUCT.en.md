@@ -104,8 +104,8 @@ The management window and redacted diagnostics ship with the source. The table s
 | Capability | Existing evidence | Not yet promised |
 | --- | --- | --- |
 | Host and install | [Pinned template and isolated startup](../validation/DELIVERY-VALIDATION.md), [offline install and service stop/start on a separate Ubuntu CPU host](../validation/CLEAN-HOST.md) | Full connected acceptance, power-loss reboot and unattended recovery |
-| Mac local | [Native ARM64 experiment](NATIVE-ARM64.md): offline deploy, desktop reconnect, Chrome terms prompt, Claude main window, keyring, offline backup; [measured scope](../validation/APPLE-SILICON.md) | Chrome page rendering, real egress, OAuth callbacks and sign-in persistence |
-| Windows local | [Launcher window and diagnostics](WINDOWS.md), offline bundle, dedicated WSL environment checks and preparation, temporary desktop, offline and connected workspaces | Any result on real Windows hardware; sleep/resume, Chrome sign-in |
+| Mac local | [Native ARM64 experiment](NATIVE-ARM64.en.md): offline deploy, desktop reconnect, Chrome terms prompt, Claude main window, keyring, offline backup; [measured scope](../validation/APPLE-SILICON.md) | Chrome page rendering, real egress, OAuth callbacks and sign-in persistence |
+| Windows local | [Launcher window and diagnostics](WINDOWS.en.md), offline bundle, dedicated WSL environment checks and preparation, temporary desktop, offline and connected workspaces | Any result on real Windows hardware; sleep/resume, Chrome sign-in |
 | Files and notifications | [Upload/download and online notifications on the source machine](../validation/files-notifications.json) | Offline push, automatic backup |
 | Remote access | Private Tailscale HTTPS or SSH; [Mac operation records](../CURRENT-ENVIRONMENT.md) | Windows input, clipboard and file round trips |
 | Apps | Internal Chrome can be [installed offline](INSTALL.md#离线镜像安装); Claude Desktop and Code CLI optional; [source-machine upgrade](CLAUDE-UPDATES.md), [offline app-layer rollback](BACKUP.md) tested with synthetic data | Email authorization on a new machine, Cowork, keyring unlock after a full cold boot, rollback of real user apps |
@@ -126,6 +126,6 @@ The open-source loop (anyone can install and accept from the public repository o
 | [Architecture rules](ARCHITECTURE.en.md) | Which designs must be rejected |
 | [Roadmap](ROADMAP.en.md) | What comes first, and what evidence moves work to the next step |
 | [Acceptance guide](ACCEPTANCE.md) (Chinese) | How the maintainer accepts each item on Mac, Windows and Ubuntu |
-| [Install](INSTALL.md) · [Mac](NATIVE-ARM64.md) · [Windows](WINDOWS.md) (Chinese) | Full steps for each platform |
+| [Install](INSTALL.md) · [Mac](NATIVE-ARM64.en.md) · [Windows](WINDOWS.en.md) | Full steps for each platform |
 | [Security](SECURITY.en.md) | Access and credential boundaries |
 | [Agent instructions](../AGENT-USE.en.md) | How agents operate it safely on a user's behalf |

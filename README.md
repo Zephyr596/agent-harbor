@@ -12,7 +12,7 @@ No accounts, subscriptions or proxy service are provided.
 
 [Website](https://harbor.stillmatrix.com/) · [中文](README.zh-CN.md) · [Product definition](docs/PRODUCT.en.md) · [Acceptance guide](docs/ACCEPTANCE.md) · [Installation](docs/INSTALL.md) · [Agent-assisted install](AGENT-USE.en.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security](docs/SECURITY.en.md)
 
-The product definition, architecture rules, roadmap, security notes, agent instructions and resource baseline are in English. Other documents, including the detailed platform guides, are in Chinese for now.
+The product definition, architecture rules, roadmap, security notes, agent instructions, resource baseline and the Mac and Windows guides are in English. Other documents, such as the Ubuntu install guide and troubleshooting, are in Chinese for now.
 
 ## Getting started
 
@@ -20,8 +20,8 @@ Start from a [trusted source bundle](docs/RELEASE.md) or this repository and pic
 
 | Device | Where to start | Current scope |
 | --- | --- | --- |
-| [Apple Silicon Mac](docs/NATIVE-ARM64.md#mac-本机入口) | Double-click `mac/Harbor.command` and follow the prompts to prepare dependencies, the offline bundle and egress | Local experiment; the desktop runs in a dedicated Linux guest. [Real sign-in not yet validated](validation/APPLE-SILICON.md) |
-| [Windows x64](docs/WINDOWS.md) | Double-click `Harbor.cmd`; needs 64-bit Python 3.10+ with Tk and WSL 2 enabled | The launcher can [prepare a dedicated WSL environment](docs/WINDOWS.md#准备专用环境), then create offline or [connected workspaces](docs/WINDOWS.md#联网工作区实验). Not validated on hardware; use test accounts |
+| [Apple Silicon Mac](docs/NATIVE-ARM64.en.md#mac-launcher) | Double-click `mac/Harbor.command` and follow the prompts to prepare dependencies, the offline bundle and egress | Local experiment; the desktop runs in a dedicated Linux guest. [Real sign-in not yet validated](validation/APPLE-SILICON.md) |
+| [Windows x64](docs/WINDOWS.en.md) | Double-click `Harbor.cmd`; needs 64-bit Python 3.10+ with Tk and WSL 2 enabled | The launcher can [prepare a dedicated WSL environment](docs/WINDOWS.en.md#preparing-the-dedicated-environment), then create offline or [connected workspaces](docs/WINDOWS.en.md#connected-workspace-experiment). Not validated on hardware; use test accounts |
 | [Ubuntu 24.04 x86_64](docs/INSTALL.md) | Run `./harbor doctor` on a dedicated host | Fresh CPU install template, for users who want it always on or reachable from several devices |
 
 For a first local try you can [let an agent help](AGENT-USE.en.md). It starts with a read-only preflight (`python3 -IBS tools/probe_host.py --local` on Apple Silicon, `py -3 -IBS tools/probe_host.py --local` on Windows), recommends an offline bundle folder, estimates the download, and continues only after you confirm.
