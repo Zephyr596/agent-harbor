@@ -12,7 +12,7 @@
    - 画面里不能出现代理 IP、密钥、Tailscale 机器名、真实邮箱、本机用户名和路径。
    - 关掉 Mac 通知（专注模式），隐藏菜单栏里的私人图标。
 5. **窗口**：浏览器窗口约 1600×1000（16:10），缩放 100%，隐藏书签栏和扩展图标。地址栏保持 `https://localhost:3001`。
-6. **准备一个合成项目**：在 `/config/projects/demo-api` 放一个小仓库，让 Claude Code 能跑一个持续 1–2 分钟的任务（例如「为 utils.py 补单元测试并运行」）。
+6. **准备合成任务**：在工作区 2 用测试账号打开 Claude Desktop，收起历史侧栏并新建对话。用英文提示词，例如 `Review this fictional API design and propose six tests for pagination, label normalization, and duplicate event handling. Use synthetic examples and explain each expected result.`。有 Claude Code 权限时，也可以在 `/config/projects/demo-api` 用 CLI 运行合成项目任务。
 
 ## 分镜（约 40 秒）
 
@@ -20,13 +20,13 @@
 | --- | --- | --- | --- |
 | 1 | 6 秒 | 双击 `mac/Harbor.command`，管理窗口出现，选择 **Open browser desktop** → **Run**，浏览器打开桌面 | 本机一键打开，浏览器里就是桌面 |
 | 2 | 8 秒 | 打开 Selkies 侧栏 → 展开 **Harbor actions** → **Open Chrome**，Chrome 窗口打开一个测试页面（如 `example.com`） | 工作区内有独立 Chrome |
-| 3 | 8 秒 | 点 **Workspace 2**，终端里 Claude Code 正在 `demo-api` 中执行任务，输出在滚动 | 智能体在工作区里干活 |
-| 4 | 10 秒 | 关闭浏览器标签页，停 2 秒；从管理窗口选 **Reopen browser desktop**，回到同一个桌面，任务输出比之前更多 | 关掉标签页，任务照跑 |
+| 3 | 8 秒 | 点 **Workspace 2**，在 Claude Desktop 的新对话中提交合成任务，展示回复开始生成 | Claude Desktop 在隔离工作区中运行 |
+| 4 | 10 秒 | 关闭桌面显示标签页，停 2 秒；从管理窗口选 **Reopen browser desktop**，回到同一个 Claude Desktop 窗口和对话 | 断开后可回到原有会话 |
 | 5 | 8 秒 | 在工作区终端运行 `curl -m 5 https://1.1.1.1`，显示超时/失败 | 直连被阻断 |
 
 第 5 镜不要运行会显示出口 IP 的命令（如 `curl api.ipify.org`）。如果想展示「代理正常」，用管理窗口的 **Check independent egress** 结果页，并确认画面里没有 IP。
 
-镜头之间可以直接剪掉等待时间，但不要剪成看起来比实际更快的「假连续」：第 4 镜的断开和重连要保留在画面里。
+镜头之间可以剪掉等待时间，第 4 镜保留实际断开和重连。Claude Desktop 的对话只能展示同一会话恢复。若使用 Claude Code 并在重连后观察到本地任务继续输出，才用这段画面证明任务持续运行。
 
 ## 录制与导出
 

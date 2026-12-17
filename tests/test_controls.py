@@ -49,15 +49,18 @@ class ApplicationCommands(unittest.TestCase):
             self.assertIn(f'desktop-controls.js?v={digest}"', (ROOT / 'desktop/ime' / entry).read_text())
 
     def test_panel_launch_and_consent_gates(self):
-        current = {'desktop_ready': True, 'panel': {'persistent': True, 'links': 'idle'},
+        current = {'desktop_ready': True, 'panel': {'persistent': True, 'links': 'idle', 'active': []},
                    'apps': {'claude': {'running': False}, 'chrome': {'first_run': True, 'running': False}}}
         with patch.dict(os.environ, {'HARBOR_NATIVE_APPS': 'arm64'}), patch.object(CONTROLS, 'status', return_value=current), \
-                patch.object(CONTROLS, 'panel_request', return_value=b'accepted') as request:
+                patch.object(CONTROLS, 'panel_request', return_value=b'accepted') as request, \
+                patch.object(CONTROLS, 'i3') as ipc:
             for action in ('connect-links', 'open-browser'):
                 with self.assertRaises(ValueError):
                     CONTROLS.perform(action)
             request.assert_not_called()
+            ipc.assert_not_called()
             self.assertIn('guest terminal', CONTROLS.perform('open-claude'))
+            ipc.assert_called_once_with('workspace number 2')
             request.assert_called_once_with('claude')
             current['apps']['claude']['running'] = True
             current['apps']['chrome'].update(first_run=False, running=True)
@@ -71,6 +74,26 @@ class ApplicationCommands(unittest.TestCase):
             current['panel']['links'] = 'disabled'
             with self.assertRaises(ValueError):
                 CONTROLS.perform('connect-links')
+
+    def test_browser_selects_workspace_before_first_run_dialog(self):
+        current = {'desktop_ready': True, 'panel': {'active': []}, 'apps': {'chrome': {'running': False}}}
+        events = []
+
+        def request(name):
+            events.append(name)
+            return b'accepted'
+
+        with patch.dict(os.environ, {'HARBOR_NATIVE_APPS': 'arm64'}), patch.object(CONTROLS, 'status', return_value=current), \
+                patch.object(CONTROLS, 'i3', side_effect=events.append), patch.object(CONTROLS, 'panel_request', request):
+            CONTROLS.perform('open-browser')
+            self.assertEqual(events, ['workspace number 1', 'chrome'])
+            current['panel']['active'] = ['chrome']
+            with self.assertRaises(ValueError):
+                CONTROLS.perform('open-browser')
+            self.assertEqual(len(events), 2)
+            current['apps']['chrome']['running'] = True
+            CONTROLS.perform('open-browser')
+            self.assertEqual(events[2:], ['[class="^Google-chrome$"] focus'])
 
     def test_native_desktop_only_focuses_existing_app(self):
         current = {'apps': {'claude': {'running': True, 'installed': False}}}

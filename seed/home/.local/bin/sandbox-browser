@@ -1,4 +1,8 @@
 #!/bin/sh
+if [ "${HARBOR_NATIVE_APPS:-}" = arm64 ]; then
+  [ "$#" -eq 0 ] || exit 64
+  exec /usr/bin/python3 -I -B /opt/agent-harbor/notifications/controls.py open-browser
+fi
 # Existing PRoot Chrome: Docker-isolated only; Chromium process sandbox is NOT enabled.
 export GDK_SCALE=1 GDK_DPI_SCALE=1 QT_SCALE_FACTOR=1
 exec /config/.local/bin/chrome-pa --proxy-server=http://127.0.0.1:2080 --ozone-platform=x11 --lang=en-US --accept-lang=en-US "$@"

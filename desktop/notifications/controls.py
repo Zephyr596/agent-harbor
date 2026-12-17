@@ -16,6 +16,7 @@ HOME = Path('/config')
 STATE = HOME / '.local/state/sandbox-controls'
 LIB = HOME / '.local/lib/sandbox'
 APP_CLASSES = {'chrome': 'Google-chrome', 'claude': 'com.anthropic.Claude'}
+APP_WORKSPACES = {'chrome': '1', 'claude': '2'}
 FAILURE_REASONS = ('preflight', 'package', 'keyring_input', 'keyring_start', 'container', 'process',
                    'cancelled', 'launcher', 'unknown')
 CHROME_FIRST_RUN = object()
@@ -225,6 +226,7 @@ def perform(action):
         raise ValueError('The ARM64 lab uses separate app containers; amd64 install and update inside the desktop are not supported.')
     if action in {'open-browser', 'open-claude'}:
         name = 'chrome' if action == 'open-browser' else 'claude'
+        destination = 'workspace number ' + APP_WORKSPACES[name]
         current = status()
         if name == 'chrome' and current['apps']['chrome'].get('first_run'):
             raise ValueError('Handle the Chrome first-run prompt on the desktop; do not launch it again.')
@@ -232,6 +234,9 @@ def perform(action):
             if not current['apps'][name]['running']:
                 if not current.get('desktop_ready') or not current.get('panel'):
                     raise ValueError('Connect the native launcher in the guest first.')
+                if name in current['panel']['active']:
+                    raise ValueError('A launch request is already pending. Check the desktop or launcher.')
+                i3(destination)
                 result = panel_request(name)
                 if result == b'busy':
                     raise ValueError('A launch request is already pending. Wait for the app window or check the guest terminal.')
@@ -248,11 +253,12 @@ def perform(action):
             i3('[class="^' + APP_CLASSES[name].replace('.', '[.]') + '$"] focus')
         else:
             launcher = 'sandbox-browser' if name == 'chrome' else 'sandbox-claude-desktop'
-            i3('exec --no-startup-id /config/.local/bin/' + launcher)
+            i3(destination + '; exec --no-startup-id /config/.local/bin/' + launcher)
     elif action == 'open-terminal':
         i3('exec --no-startup-id /config/.local/bin/sandbox-terminal')
     elif action.startswith('workspace-'):
-        i3('workspace number ' + ('1' if action == 'workspace-browser' else '2'))
+        name = 'chrome' if action == 'workspace-browser' else 'claude'
+        i3('workspace number ' + APP_WORKSPACES[name])
     elif action in {'install-chrome', 'install-claude'}:
         name = action.removeprefix('install-')
         subprocess.run(['/usr/bin/python3', str(LIB / 'install-proot-app.py'), name], check=True)
@@ -315,6 +321,9 @@ def install(app, supervisor, api_prefix):
 if __name__ == '__main__':
     # The inherited fd holds the operation lock even if Selkies restarts.
     os.umask(0o077)
+    if sys.argv[1:] == ['open-browser'] and native_apps():
+        start('open-browser')
+        sys.exit(0)
     action, descriptor = sys.argv[1:]
     with os.fdopen(int(descriptor), 'a'):
         job = {'action': action, 'state': 'running', 'started': int(time.time())}
