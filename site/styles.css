@@ -330,7 +330,8 @@ main > section { padding-block: clamp(3.5rem, 8vw, 6.5rem); }
 .bar { height: .375rem; border-radius: var(--tone-radius-pill); background: var(--tone-bg-muted); overflow: hidden; }
 .bar i { display: block; width: 68%; height: 100%; background: var(--brand); }
 .toast { display: flex; gap: .75rem; padding: .75rem; }
-.toast-icon { flex: none; width: 2rem; height: 2rem; border-radius: .5rem; background: var(--tone-ink); }
+.toast-icon { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--tone-border); border-radius: .5rem; background: var(--tone-bg-surface); color: var(--tone-ink); }
+.toast-icon svg { width: 1.375rem; height: 1.375rem; }
 .toast b { display: block; font-size: var(--tone-text-sm); }
 .toast span { color: var(--tone-ink-muted); font-size: var(--tone-text-xs); }
 .ime { padding: .75rem; }
