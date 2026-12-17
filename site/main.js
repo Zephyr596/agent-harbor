@@ -1,3 +1,8 @@
+const zh = document.documentElement.lang.startsWith('zh');
+const text = zh
+  ? { copied: '已复制', copyDone: '成功', manual: '请手动复制', selected: '已选中文本，请使用系统复制命令。' }
+  : { copied: 'Copied', copyDone: ' succeeded', manual: 'Copy manually', selected: 'Text selected. Use your system copy command.' };
+
 const theme = document.querySelector('.theme-toggle');
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 let manualTheme;
@@ -82,8 +87,8 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
     status.textContent = '';
     try {
       await navigator.clipboard.writeText(source.textContent.trim());
-      button.textContent = '已复制';
-      status.textContent = button.getAttribute('aria-label') + '成功';
+      button.textContent = text.copied;
+      status.textContent = button.getAttribute('aria-label') + text.copyDone;
     } catch {
       const details = source.closest('details');
       if (details) details.open = true;
@@ -92,8 +97,8 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
       range.selectNodeContents(source);
       selection.removeAllRanges();
       selection.addRange(range);
-      button.textContent = '请手动复制';
-      status.textContent = '已选中文本，请使用系统复制命令。';
+      button.textContent = text.manual;
+      status.textContent = text.selected;
     }
     reset = setTimeout(() => {
       button.textContent = label;

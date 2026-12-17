@@ -1,95 +1,102 @@
 # Agent Harbor
 
-**轻量、独立、持久化的开源 AI 工作空间。** 在自己的电脑上，通过浏览器使用隔离的 AI 工作环境，无需掌握 Docker、Linux 或服务器运维。
+**An isolated, persistent desktop for AI agents, on your own machine, in your browser.** Agent Harbor runs a full Linux desktop on your Mac or Windows computer and opens it in a browser tab. Agents get their own Chrome, files and accounts, away from yours. No Docker, Linux or server experience required.
 
-- **本机优先**：Mac、Windows 双击启动器即可；服务器部署是进阶选项。
-- **独立网络**：应用只经你自己的代理出网，失败即阻断，不回退直连。
-- **完整图形环境**：浏览器里的 Linux 桌面，自带独立 Chrome，可完成邮箱验证与 Agent 登录。
-- **持久化**：关掉网页不停止任务；账号状态、文件和配置都保留。
-- **Agent Native**：没有项目背景的 Agent 也能按公开文档完成部署、诊断与恢复。
+- **Local first**: double-click launchers for Mac and Windows; a dedicated server is an advanced option.
+- **Fail-closed egress**: apps reach the internet only through your own proxy. If it fails, traffic is blocked, never sent directly.
+- **Full graphical environment**: a Linux desktop in the browser with its own Chrome, so you can finish email verification and agent sign-in yourself.
+- **Persistent**: closing the tab does not stop tasks; accounts, files and settings are kept.
+- **Agent native**: an agent with no project context can install, diagnose and recover a workspace from the public docs.
 
-不提供账号、订阅或代理服务。
+No accounts, subscriptions or proxy service are provided.
 
-[项目主页](https://zephyr596.github.io/agent-harbor/) · [产品定义](docs/PRODUCT.md) · [验收指南](docs/ACCEPTANCE.md) · [English](README.en.md) · [安装指南](docs/INSTALL.md) · [让 Agent 协助安装](AGENT-USE.md) · [常见问题](docs/TROUBLESHOOTING.md) · [安全边界](docs/SECURITY.md)
+[Website](https://zephyr596.github.io/agent-harbor/) · [中文](README.zh-CN.md) · [Product definition](docs/PRODUCT.md) · [Acceptance guide](docs/ACCEPTANCE.md) · [Installation](docs/INSTALL.md) · [Agent-assisted install](AGENT-USE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security](docs/SECURITY.md)
 
-## 首次使用
+Most design documents are in Chinese for now; English translations are in progress.
 
-从[可信源码包](docs/RELEASE.md)或仓库开始，按设备选择入口。**本机试用不需要远程服务器或内网穿透。**
+## Getting started
 
-| 设备 | 从哪里开始 | 当前范围 |
+Start from a [trusted source bundle](docs/RELEASE.md) or this repository and pick your device. **Trying it locally needs no remote server or inbound tunnel.**
+
+| Device | Where to start | Current scope |
 | --- | --- | --- |
-| [Apple Silicon Mac](docs/NATIVE-ARM64.md#mac-本机入口) | 双击 `mac/Harbor.command`，按提示准备依赖、离线包和独立出口 | 本机实验版，专用 Linux 客机内运行桌面；[尚未验收真实登录](validation/APPLE-SILICON.md) |
-| [Windows x64](docs/WINDOWS.md) | 双击 `Harbor.cmd`，需带 Tk 的 64 位 Python 3.10+ 与已启用的 WSL 2 | 启动器可[一键准备专用 WSL 环境](docs/WINDOWS.md#准备专用环境)，再新建离线或[联网工作区](docs/WINDOWS.md#联网工作区实验)。未实机验收，请用测试账号 |
-| [Ubuntu 24.04 x86_64](docs/INSTALL.md) | 在独立主机执行 `./harbor doctor` | CPU 新装模板，适合需要常驻或跨设备访问的用户 |
+| [Apple Silicon Mac](docs/NATIVE-ARM64.md#mac-本机入口) | Double-click `mac/Harbor.command` and follow the prompts to prepare dependencies, the offline bundle and egress | Local experiment; the desktop runs in a dedicated Linux guest. [Real sign-in not yet validated](validation/APPLE-SILICON.md) |
+| [Windows x64](docs/WINDOWS.md) | Double-click `Harbor.cmd`; needs 64-bit Python 3.10+ with Tk and WSL 2 enabled | The launcher can [prepare a dedicated WSL environment](docs/WINDOWS.md#准备专用环境), then create offline or [connected workspaces](docs/WINDOWS.md#联网工作区实验). Not validated on hardware; use test accounts |
+| [Ubuntu 24.04 x86_64](docs/INSTALL.md) | Run `./harbor doctor` on a dedicated host | Fresh CPU install template, for users who want it always on or reachable from several devices |
 
-首次本机试用可以[让 Agent 协助安装](AGENT-USE.md)。它先做只读预检，推荐离线包目录并估算下载量，得到确认后补齐安装资源并引导打开启动器。
+For a first local try you can [let an agent help](AGENT-USE.md). It starts with a read-only preflight (`python3 -IBS tools/probe_host.py --local` on Apple Silicon, `py -3 -IBS tools/probe_host.py --local` on Windows), recommends an offline bundle folder, estimates the download, and continues only after you confirm.
 
-### 进阶：在独立 Ubuntu 主机部署
+### Advanced: deploy on a dedicated Ubuntu host
 
-1. 准备 Docker Compose、Python 3 和自己的兼容代理。仅使用 SSH 隧道时无需 Tailscale。这条路线中 Mac 是操作端，不是安装目标。
-2. [获取仓库并运行安装向导](docs/INSTALL.md)。在目标主机上执行 `./harbor doctor` 预检，再执行 `./harbor install`。镜像仓库不可达时可选[离线镜像安装](docs/INSTALL.md#离线镜像安装)。只用于新建 CPU 部署，不自动接管旧桌面。
-3. 配置私有访问，在工作空间内[安装并打开 Chrome](docs/INSTALL.md#应用管理)，由用户完成邮箱验证和应用登录。按[文件指南](docs/FILES-NOTIFICATIONS.md)上传测试资料，重新连接确认可见。
+1. Prepare Docker Engine with Compose, Python 3 and your own Shadowsocks-2022 IPv4 TCP endpoint. SSH-only access does not need Tailscale. On this route the Mac is a client, not the installation target.
+2. On the host, as its administrator:
 
-出口服务器、DNS 上游与时区由部署参数决定。东京是最初运行实例和一个可选预设，不是方案依赖。首版支持 Shadowsocks-2022 / IPv4 TCP 后端；其他代理类型尚未实现。
+   ```sh
+   git clone https://github.com/Zephyr596/agent-harbor.git
+   cd agent-harbor
+   ./harbor doctor --static
+   sudo -v
+   ./harbor doctor
+   ./harbor install
+   ```
 
-**状态：实验性复刻基线。** 已有运行实例和隔离启动验证，尚未完成第二台空白机器的全流程重放。Chrome / Electron 的 `--no-sandbox` 仍是已知缺口，不能把它当成完整的浏览器进程沙箱或多租户系统。
+   The prompts (in Chinese) ask for the proxy IPv4, port, hidden Base64 key, tunneled DNS address and port, display timezone, optional expected public IPv4, and the non-root desktop UID/GID. Never paste a secret into chat. If registries are unreachable, use the [offline image install](docs/INSTALL.md#离线镜像安装). This only creates new CPU deployments; it does not take over an existing desktop.
+3. Configure private access, [install and open Chrome](docs/INSTALL.md#应用管理) inside the workspace, and complete email verification and app sign-in yourself. Upload test files following the [file guide](docs/FILES-NOTIFICATIONS.md) and confirm they are still there after reconnecting.
 
-[完整复刻指南](docs/REPRODUCE.md) · [验证记录](validation/DELIVERY-VALIDATION.md) · [架构铁律](docs/ARCHITECTURE.md) · [后续路线图](docs/ROADMAP.md) · [贡献](CONTRIBUTING.md)
+The egress server, DNS upstream and timezone are deployment parameters. Tokyo was the first running instance and is an optional preset, not a dependency. The first release supports Shadowsocks-2022 / IPv4 TCP only; other proxy types are not implemented.
 
-[应用管理](docs/INSTALL.md#应用管理) · [离线备份与恢复](docs/BACKUP.md) · [宿主机任务接口](docs/CONTROL.md) · [实验版交付流程](docs/RELEASE.md)
+**Status: experimental reproduction baseline.** A running instance and isolated startup checks exist; the full flow has not been replayed on a second clean machine. Chrome / Electron `--no-sandbox` is a known gap: do not treat this as a complete browser process sandbox or a multi-tenant system.
 
-## 桌面操作预览
+[Full reproduction guide](docs/REPRODUCE.md) · [Validation records](validation/DELIVERY-VALIDATION.md) · [Architecture rules](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-打开 Selkies 侧边栏，展开 **Harbor 常用操作**，即可打开 Claude、浏览器和终端，切换工作区，并查看安装状态与操作日志。未安装的应用会显示安装按钮；更新 Claude 前先从应用菜单正常退出，面板会校验安装包、备份，再更新到仓库验证版本。
+[App management](docs/INSTALL.md#应用管理) · [Offline backup and restore](docs/BACKUP.md) · [Host job API](docs/CONTROL.md) · [Alpha delivery process](docs/RELEASE.md)
 
-Harbor 默认折叠，浏览器会记住展开状态。关闭 Selkies 侧边栏后，Harbor 一起隐藏，桌面不保留额外悬浮按钮。
+## Desktop controls
 
-以下为干净演示画面，使用项目面板与固定版本 Selkies 样式；桌面背景及应用状态为演示数据，不包含真实账号或会话。具体接入与使用步骤见 [常用操作面板](docs/DESKTOP-CONTROLS.md)。
+Open the Selkies sidebar and expand **Harbor** to open Claude, the browser and a terminal, switch workspaces, and see install status and logs. Apps that are not installed show an install button. Before updating Claude, quit it normally; the panel verifies the package, takes a backup, and updates to the version pinned in this repository.
 
-**侧边栏入口**：Harbor 位于原生设置列表顶部，和其他设置一样可展开、收起。
+Harbor is collapsed by default and the browser remembers its state. Closing the Selkies sidebar hides Harbor too; no floating button is left on the desktop.
 
-![Selkies 侧边栏中的 Harbor 常用操作入口](docs/images/harbor-sidebar-collapsed.png)
+The screenshots below are clean demos using the project panel and the pinned Selkies styles; the wallpaper and app state are demo data with no real accounts or sessions. See [desktop controls](docs/DESKTOP-CONTROLS.md).
 
-**展开常用操作**：应用入口、工作区、更新和日志集中在侧边栏内。
+**Sidebar entry**: Harbor sits at the top of the native settings list and expands like the others.
 
-![展开 Harbor 后的 Claude、浏览器、终端与工作区按钮](docs/images/harbor-sidebar-expanded.png)
+![Harbor entry in the Selkies sidebar](docs/images/harbor-sidebar-collapsed.png)
 
-**收起侧边栏**：Harbor 随侧边栏隐藏，只保留 Selkies 原生侧边栏把手。
+**Expanded**: app launchers, workspaces, updates and logs in one place.
 
-![关闭侧边栏后没有额外 Harbor 悬浮按钮的演示桌面](docs/images/harbor-sidebar-hidden.png)
+![Harbor expanded with Claude, browser, terminal and workspace buttons](docs/images/harbor-sidebar-expanded.png)
 
-## 已有能力
+**Sidebar closed**: Harbor hides with the sidebar; only the native Selkies handle remains.
 
-| 范围 | 当前实现 |
+![Demo desktop with the sidebar closed and no extra Harbor button](docs/images/harbor-sidebar-hidden.png)
+
+## What works today
+
+| Area | Implementation |
 | --- | --- |
-| 桌面 | Webtop / Selkies / i3；用户数据持久化到项目目录 |
-| 出站 | 三个容器共享 firewall namespace；只允许连接配置的代理 IPv4/TCP；拒绝直接 DNS 与 IPv6 出站 |
-| DNS | 配置的 TCP DNS 上游，经同一加密代理访问，无本地直连后备 |
-| 访问 | Ubuntu 仅发布 loopback；Tailscale Serve 持久 HTTPS；Mac launchd 持久 SSH 隧道 |
-| 可复刻性 | 镜像摘要与 PRoot 应用层锁定，干净 HOME 种子，安装和只读验收工具 |
-| 交互 | 动态分辨率、Mac 拼音与候选框、长文本粘贴、Command 编辑与 Control 桌面控制分离 |
-| 应用 | Chrome、可选的 Claude Desktop（Linux beta）和独立 Claude Code CLI |
-| 常用操作 | Selkies 侧边栏内的 Harbor 折叠面板：打开应用、安装浏览器 / Claude、更新 Claude、切换工作区与查看进度 |
-| 开发工具 / GPU | 可选持久 Python / uv / Node / PDF 工具；NVIDIA 原生 CDI 透传及 CUDA 计算验收 |
-| 会话恢复 | 桌面启动后重开已安装应用：工作区 1 Chrome、工作区 2 Claude；跳过已有进程 |
-| 文件 | 内置 Web 文件管理器；默认 `/config/projects`，进入子目录后上传/下载 |
-| 通知 | 页面在线时将 Linux 桌面通知转为浏览器通知；用户按站点开启 |
+| Desktop | Webtop / Selkies / i3; user data persisted in the project directory |
+| Egress | Three containers share a firewall namespace; only the configured proxy (IPv4/TCP) is allowed; direct DNS and IPv6 egress are denied |
+| DNS | Configured TCP DNS upstream reached through the same encrypted proxy, no local fallback |
+| Access | Ubuntu publishes on loopback only; persistent HTTPS via Tailscale Serve; persistent SSH tunnel via Mac launchd |
+| Reproducibility | Pinned image digests and PRoot app layers, clean HOME seed, install and read-only acceptance tools |
+| Input | Dynamic resolution, Mac Pinyin with candidate window, long-text paste, Command for editing separate from Control for the desktop |
+| Apps | Chrome, optional Claude Desktop (Linux beta) and standalone Claude Code CLI |
+| Controls | Collapsible Harbor panel in the Selkies sidebar: open apps, install browser / Claude, update Claude, switch workspaces, see progress |
+| Dev tools / GPU | Optional persistent Python / uv / Node / PDF tools; native NVIDIA CDI passthrough with CUDA compute check |
+| Session restore | After desktop start, reopen installed apps (Chrome on workspace 1, Claude on workspace 2), skipping ones already running |
+| Files | Built-in web file manager; defaults to `/config/projects`, upload/download inside subfolders |
+| Notifications | Linux desktop notifications forwarded as browser notifications while the page is open; opt-in per site |
 
-Tailscale 是进入桌面的管理通道，公网出站走所配置的代理；两条路径分开配置。首版不提供图形安装器，也没有自动根据出口切换时区、通用代理订阅管理或完整 VM 隔离。
+Tailscale is the management path into the desktop; internet egress uses the configured proxy. The two paths are configured separately. There is no graphical installer yet, no automatic timezone switching by egress location, no generic proxy subscription management, and no full VM isolation.
 
-文件上传入口和浏览器通知的使用方法、连接要求及验证范围见 [文件与通知](docs/FILES-NOTIFICATIONS.md)。开发工具、PRoot 两层路径及可选 GPU 配置见 [开发工具与 GPU](docs/DEVTOOLS-GPU.md)。
-
-进入桌面后，打开 Selkies 侧边栏，展开 **Harbor 常用操作** 即可安装或打开浏览器、Claude 与终端。更新 Claude 前先正常退出应用；面板会安装仓库验证版本并备份现有应用层和个人状态。新手步骤、已有部署接入和失败恢复见 [常用操作面板](docs/DESKTOP-CONTROLS.md)。
-
-Mac 触控板与连续滚轮的距离映射修复，以及当前 X11 的平滑滚动限制，见 [滚动映射](docs/SCROLLING.md)。
-
-远程 Chrome 使用 1Password Passkey 的配置方式，以及手机扫码所需的蓝牙边界，见 [Passkey 登录](docs/PASSKEYS.md)。
+More: [files and notifications](docs/FILES-NOTIFICATIONS.md), [dev tools and GPU](docs/DEVTOOLS-GPU.md), [desktop controls](docs/DESKTOP-CONTROLS.md), [scroll mapping](docs/SCROLLING.md), [1Password passkeys in the remote Chrome](docs/PASSKEYS.md).
 
 ## Claude Desktop
 
-Anthropic 为 Debian 和 Ubuntu 提供官方 Linux beta。Agent Harbor 在 Webtop 内用 Debian PRoot 运行该应用。见 [官方 Linux 说明](https://code.claude.com/docs/en/desktop-linux)和[桌面启动与恢复](docs/DESKTOP-RECOVERY.md)。
+Anthropic publishes an official Linux beta for Debian and Ubuntu. Agent Harbor runs it in a Debian PRoot inside Webtop. See the [official Linux notes](https://code.claude.com/docs/en/desktop-linux) and [desktop startup and recovery](docs/DESKTOP-RECOVERY.md).
 
-新部署可在 **Harbor → 安装 Claude** 中完成固定应用层和 GNOME Keyring 安装。也可在 **Ubuntu 宿主机的仓库目录**运行以下两步。持久保存登录态、SSH 密码和 Environment 凭据需要可用且已解锁的钥匙串。
+New deployments can install the pinned app layer and GNOME Keyring from **Harbor → Install Claude**, or run these two steps **from the repository directory on the Ubuntu host**. Persisting sign-in, SSH passwords and Environment credentials needs a working, unlocked keyring.
 
 ```sh
 sudo docker exec -u abc sandbox-webtop \
@@ -97,22 +104,20 @@ sudo docker exec -u abc sandbox-webtop \
 sudo docker exec -u abc -i sandbox-webtop /bin/bash -s < tools/install-secret-service.sh
 ```
 
-随后从 Webtop 桌面运行 `sandbox-claude-desktop`（应用菜单为 `Control+Return`、`d`、`4`）。首次使用钥匙串时，按远程桌面弹窗设置非空密码，完成登录后退出重开验证。已有 Claude、只看到 **No system keyring is available** 的安装，可从第二条命令开始，再按故障排查检查服务和解锁状态。见 [钥匙串设置与故障排查](docs/SECRET-SERVICE.md#安装与启动)。
+Then run `sandbox-claude-desktop` from the Webtop desktop (app menu: `Control+Return`, `d`, `4`). On first keyring use, set a non-empty password in the remote desktop prompt, sign in, then quit and reopen to verify. If Claude is already installed and only shows **No system keyring is available**, start from the second command. See [keyring setup and troubleshooting](docs/SECRET-SERVICE.md#安装与启动).
 
-| 版本 | 含义 |
+| Version | Meaning |
 | --- | --- |
-| **5.1231.0** | [`apps.lock.json`](apps.lock.json) 固定的 PRoot 应用层，用于新部署复刻基线 |
-| **6.28899.2** | 2026-11-21 在现有实例原地升级后验证的官方 `amd64` 包 |
+| **5.1231.0** | PRoot app layer pinned in [`apps.lock.json`](apps.lock.json), the reproduction baseline for new deployments |
+| **6.28899.2** | Official `amd64` package verified after an in-place upgrade on 2026-11-21 |
 
-已有实例出现升级提示时，先备份应用层、个人配置与钥匙串，再在现有 PRoot 内安装经过 SHA-256 校验的官方 `.deb`。这样可保留后装的钥匙串、浏览器授权跳转和开发工具。`proot-apps update claude` 会重建应用层，仓库安装器的 `--replace` 会重装锁定基线。见 [升级步骤和版本记录](docs/CLAUDE-UPDATES.md)。
+When an existing instance prompts for an upgrade, back up the app layer, personal config and keyring first, then install the SHA-256-verified official `.deb` inside the existing PRoot. `proot-apps update claude` rebuilds the app layer, and the installer's `--replace` reinstalls the pinned baseline. See [upgrade steps and version history](docs/CLAUDE-UPDATES.md).
 
-- **项目环境**。Code 本地会话可选择 `/config/projects` 下的项目。修改已保存的 Environment 变量后，从该环境新建会话即可读取新值。见 [本地会话环境变量](https://code.claude.com/docs/en/desktop#set-environment-variables-for-local-sessions)。
-- **Mac 长文本粘贴**。Selkies 从 Chrome 的原生粘贴事件取内容，传输完成后才触发远端粘贴。浏览器菜单或剪贴板历史工具发出的原生粘贴也可走这条路径。测试覆盖缺少按键事件、连续粘贴和跨分片的 UTF-8 长文本。见 [剪贴板回归测试](tests/clipboard-paste.test.cjs)。
-- **验收范围**。源机已验证新版正常启动、原账号继续登录和历史会话可见。完整宿主重启后的钥匙串解锁仍待验收。Cowork 在 Linux 上另需 QEMU 和 KVM，本方案尚未验收这条路径。Claude 的 Computer Use 和语音听写以官方 Linux beta 支持范围为准。见 [Cowork 要求](https://code.claude.com/docs/en/desktop-linux#cowork-requirements)和 [Linux beta 功能范围](https://code.claude.com/docs/en/desktop-linux#whats-not-in-the-linux-beta-yet)。
+Validated on the source machine: the new version starts, the existing account stays signed in and history is visible. Keyring unlock after a full host reboot is still pending. Cowork on Linux additionally needs QEMU and KVM and has not been validated here. Computer Use and dictation follow the [official Linux beta scope](https://code.claude.com/docs/en/desktop-linux#whats-not-in-the-linux-beta-yet).
 
-## 手动配置（进阶，替代安装向导）
+## Manual configuration (advanced, instead of the installer)
 
-目标平台：Ubuntu 24.04 / x86_64；Mac 为已验证的操作端。需要 Docker Compose、Python 3 和自己的兼容代理服务器。使用 Serve 时另需 Tailscale。
+Target: Ubuntu 24.04 / x86_64, with a Mac as a validated client. Needs Docker Compose, Python 3 and your own compatible proxy server; Tailscale if you use Serve.
 
 ```bash
 git clone https://github.com/Zephyr596/agent-harbor.git
@@ -120,28 +125,29 @@ cd agent-harbor
 python3 tools/verify.py --static
 cp .env.example .env
 chmod 600 .env
-# 编辑 .env：代理地址/密钥、DNS、时区、UID/GID。
+# Edit .env: proxy address/key, DNS, timezone, UID/GID.
 python3 tools/prepare.py
 sudo docker compose config --quiet
 ```
 
-以上只准备配置；启动、Tailscale Serve、Mac 隧道和应用安装步骤见 [复刻指南](docs/REPRODUCE.md)。不要直接启动 `reference/` 下的历史 Compose。
+This only prepares configuration. For startup, Tailscale Serve, the Mac tunnel and app installation see the [reproduction guide](docs/REPRODUCE.md). Do not start the historical Compose files under `reference/`.
 
-默认 `SANDBOX_TZ=Etc/UTC`、`DNS_UPSTREAM_IP=1.1.1.1`。DNS 查询经代理传输；解析器地理位置需按部署需求独立确认。需要 AWS 东京设置时，可手动合并 [可选预设](examples/aws-tokyo.env.example)，不要把 AWS link-local DNS 用于普通 VPS。
+Defaults are `SANDBOX_TZ=Etc/UTC` and `DNS_UPSTREAM_IP=1.1.1.1`. DNS queries travel through the proxy; confirm the resolver's location for your deployment. For AWS Tokyo, merge the [optional preset](examples/aws-tokyo.env.example) by hand; do not use AWS link-local DNS on an ordinary VPS.
 
-## 仓库结构
+## Repository layout
 
-- `compose.yaml`、`firewall/`、`config/`：参数化网络与桌面服务。
-- `tools/`：配置准备、固定应用层安装、Mac 服务安装、完整性与运行验收。
-- `desktop/`、`seed/`、`policies/`：版本绑定的桌面补丁、干净用户目录和浏览器策略。
-- `server/`、`examples/`：服务端协议参考及可选预设。
-- `validation/`、`CURRENT-ENVIRONMENT.md`：实际验证范围与最初实例的版本记录。
-- `docs/`：复刻步骤、相关项目和逐步工具化路线图。
+- `compose.yaml`, `firewall/`, `config/`: parameterized network and desktop services.
+- `tools/`: configuration, pinned app-layer installs, Mac services, integrity and runtime checks.
+- `desktop/`, `seed/`, `policies/`: version-bound desktop patches, clean home directory and browser policies.
+- `server/`, `examples/`: server protocol reference and optional presets.
+- `validation/`, `CURRENT-ENVIRONMENT.md`: what was actually validated and the original instance's versions.
+- `docs/`: reproduction steps, related projects and roadmap.
+- `site/`: the static project website (English at `/`, Chinese at `/zh/`), published to GitHub Pages by `.github/workflows/pages.yml` on every change to `main`.
 
-仓库不包含真实代理密钥、浏览器 Cookie、Claude 登录态、SSH 私钥或 Tailscale 节点身份。不要上传运行后的 `.env`、`config/sing-box.json` 或 `webtop-data/`。
+The repository contains no real proxy keys, browser cookies, Claude sign-in state, SSH private keys or Tailscale node identity. Never upload a runtime `.env`, `config/sing-box.json` or `webtop-data/`.
 
-## 相关项目与许可
+## Related projects and licensing
 
-[Claude-Cage](https://github.com/Lee-xeo/Claude-Cage) 是后续工作台和部署体验的参考项目；本仓库独立整理已有 Webtop 方案，目前没有引入其代码。组件来源与设计关系见 [相关项目](docs/RELATED-PROJECTS.md)。
+[Claude-Cage](https://github.com/Lee-xeo/Claude-Cage) is a reference for the future workbench and deployment experience; this repository independently packages an existing Webtop setup and includes none of its code. See [related projects](docs/RELATED-PROJECTS.md).
 
-原创工具与文档采用 [MIT](LICENSE)。第三方源码与补丁保留各自许可，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+Original tools and docs are [MIT](LICENSE). Third-party sources and patches keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

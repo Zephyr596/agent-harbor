@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-tone-mode="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Harbor — 在自己的电脑上运行隔离的 AI 工作桌面</title>
+  <meta name="description" content="Agent Harbor 在你的 Mac 或 Windows 电脑上运行一个隔离的 Linux 桌面，通过浏览器访问。自带独立 Chrome，流量只走你自己的代理，代理断开即阻断。MIT 开源。">
+  <meta property="og:title" content="Agent Harbor">
+  <meta property="og:description" content="在自己的电脑上运行隔离的 AI 工作桌面。MIT 开源。">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://zephyr596.github.io/agent-harbor/assets/desktop.png">
+  <link rel="canonical" href="https://zephyr596.github.io/agent-harbor/zh/">
+  <link rel="alternate" hreflang="en" href="https://zephyr596.github.io/agent-harbor/">
+  <link rel="alternate" hreflang="zh-CN" href="https://zephyr596.github.io/agent-harbor/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://zephyr596.github.io/agent-harbor/">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../vendor/tone.css">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="tone-app" data-tone-font="system">
+<a class="skip tone-focus" href="#main">跳到正文</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand tone-focus" href="#main"><img src="../assets/logo.svg" alt="" width="24" height="24">Agent Harbor</a>
+    <nav aria-label="主导航">
+      <a class="tone-focus" href="#what">功能</a>
+      <a class="tone-focus" href="#install">安装</a>
+      <a class="tone-focus" href="#agent">Agent 安装</a>
+      <a class="tone-focus" href="#faq">常见问题</a>
+      <a class="tone-focus" href="#docs">文档</a>
+    </nav>
+    <div class="top-end">
+      <a class="tone-focus lang-switch" href="../" hreflang="en" lang="en">English</a>
+      <button class="tone-btn tone-focus theme-toggle" type="button" data-variant="ghost" data-size="sm" aria-pressed="false" hidden>深色模式</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap">
+    <h1 class="tone-display-heading">给 AI 工具一台<br>隔离的桌面</h1>
+    <p class="lead">在你的 Mac 或 Windows 上运行专用 Linux 桌面，用浏览器打开。Chrome、Claude 和工作文件留在工作空间，应用联网只走你配置的代理。</p>
+    <p class="actions">
+      <a class="tone-btn tone-focus" data-variant="primary" data-size="lg" href="#install">下载并安装</a>
+      <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="#agent">让 Agent 协助安装</a>
+    </p>
+  </div>
+  <figure class="shot wrap">
+    <div class="shot-frame">
+      <img class="tone-card" src="../assets/desktop.png" alt="Agent Harbor 浏览器桌面：左侧 Selkies 侧边栏中的 Harbor 操作面板，可打开 Claude、内部 Chrome、终端和工作区" width="1920" height="1230">
+      <span class="shot-highlight" aria-hidden="true" hidden></span>
+    </div>
+    <figcaption>图为本机工作空间的演示画面。</figcaption>
+    <div class="tone-tabs desktop-tour">
+      <div class="tone-tabs-list tour-controls" role="tablist" aria-label="桌面导览" hidden>
+        <button class="tone-tabs-trigger tone-focus" id="tour-browser" type="button" role="tab" aria-controls="demo-browser" aria-selected="true">内部 Chrome</button>
+        <button class="tone-tabs-trigger tone-focus" id="tour-claude" type="button" role="tab" aria-controls="demo-claude" aria-selected="false" tabindex="-1">Claude Desktop</button>
+        <button class="tone-tabs-trigger tone-focus" id="tour-workspace" type="button" role="tab" aria-controls="demo-workspace" aria-selected="false" tabindex="-1">工作区</button>
+      </div>
+      <div class="tone-tabs-panel" id="demo-browser" role="tabpanel" aria-labelledby="tour-browser" tabindex="0">
+        <p>从侧栏打开工作空间内的 Chrome。邮箱验证和授权跳转可在这里完成，浏览器资料独立于宿主。</p>
+      </div>
+      <div class="tone-tabs-panel" id="demo-claude" role="tabpanel" aria-labelledby="tour-claude" tabindex="0">
+        <p>侧栏可以打开已安装的 Claude Desktop，也能查看版本。Claude Code 可在工作空间的终端中使用。</p>
+      </div>
+      <div class="tone-tabs-panel" id="demo-workspace" role="tabpanel" aria-labelledby="tour-workspace" tabindex="0">
+        <p>在浏览器、Claude 与终端之间切换，项目文件留在 <code>/config/projects</code>。关掉网页后，可以重新连回正在运行的桌面。</p>
+      </div>
+    </div>
+  </figure>
+</section>
+
+<section id="use-cases" aria-labelledby="use-cases-title">
+  <div class="wrap">
+    <h2 id="use-cases-title">用它做什么</h2>
+    <div class="scenario-grid">
+      <article class="tone-card scenario">
+        <div class="scene scene-files" aria-hidden="true">
+          <div class="scene-folder"></div>
+          <span>⇄</span>
+          <div class="scene-sheet"></div>
+        </div>
+        <h3>资料单独放</h3>
+        <p>从「我的文件」上传资料、取回成果。</p>
+        <a class="tone-focus" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/FILES-NOTIFICATIONS.md">查看文件传输指南 →</a>
+      </article>
+      <article class="tone-card scenario">
+        <div class="scene scene-task" aria-hidden="true">
+          <div class="scene-window"><span>›_</span></div>
+          <div class="scene-track"></div>
+          <div class="scene-window"><span>›_</span></div>
+        </div>
+        <h3>关掉网页，任务继续</h3>
+        <p>宿主保持唤醒时，可以连回运行中的桌面。</p>
+        <a class="tone-focus" href="#faq-session">了解断开和停机的区别 →</a>
+      </article>
+      <article class="tone-card scenario">
+        <div class="scene scene-network" aria-hidden="true">
+          <div class="scene-window"></div>
+          <span>→</span>
+          <div class="scene-gate"></div>
+          <span>→</span>
+          <div class="scene-globe"></div>
+        </div>
+        <h3>用单独的网络出口</h3>
+        <p>应用只走自备代理，代理中断就阻断出网。</p>
+        <a class="tone-focus" href="#network">查看访问与出网路径 →</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="what">
+  <div class="wrap row">
+    <h2>里面有什么</h2>
+    <div class="feature-board">
+      <div><h3>桌面体验</h3><p><span>中文输入法</span><span>长文本剪贴板</span><span>动态分辨率</span></p></div>
+      <div><h3>应用与工具</h3><p><span>内部 Chrome</span><span>Claude Desktop</span><span>Claude Code</span><span>Python / Node</span></p></div>
+      <div><h3>日常操作</h3><p><span>文件上传下载</span><span>浏览器通知</span><span>备份与恢复</span></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="network" class="tint">
+  <div class="wrap row">
+    <h2>网络规则</h2>
+    <div>
+      <figure class="tone-card network-map" aria-labelledby="network-caption">
+        <figcaption id="network-caption">访问桌面与应用出网走两条路径</figcaption>
+        <div class="network-route">
+          <span class="route-label">访问</span>
+          <span class="route-node">宿主浏览器</span>
+          <span class="route-arrow" aria-hidden="true">→</span>
+          <span class="route-node">本机工作空间</span>
+        </div>
+        <div class="network-route">
+          <span class="route-label">出网</span>
+          <span class="route-node">工作空间应用</span>
+          <span class="route-arrow" aria-hidden="true">→</span>
+          <span class="route-node">自备代理</span>
+          <span class="route-arrow" aria-hidden="true">→</span>
+          <span class="route-node">公网</span>
+        </div>
+      </figure>
+      <details class="tone-accordion-item detail-block">
+        <summary class="tone-accordion-trigger tone-focus">查看 DNS、防火墙与回环端口规则</summary>
+        <div class="tone-accordion-panel">
+          <table class="tone-table rules" aria-label="工作空间网络规则">
+        <thead><tr><th scope="col">项目</th><th scope="col">规则</th></tr></thead>
+        <tbody>
+          <tr><td>应用流量</td><td><span class="ok">仅允许</span> 连向配置的代理（IPv4 / TCP）</td></tr>
+          <tr><td>DNS</td><td><span class="ok">经隧道</span> 解析，没有本地直连后备</td></tr>
+          <tr><td>IPv6、直连 DNS</td><td><span class="ok">拒绝</span></td></tr>
+          <tr><td>代理失效</td><td><span class="ok">阻断</span> 并提示，不回退宿主直连</td></tr>
+          <tr><td>桌面端口</td><td><span class="ok">只发布到</span> <code>127.0.0.1</code></td></tr>
+          <tr><td>桌面 sudo</td><td><span class="ok">禁用</span>，进程带 <code>NoNewPrivs</code></td></tr>
+          <tr class="gap"><td>Chrome / Electron 沙箱</td><td><span class="no">未解决</span> 目前以 <code>--no-sandbox</code> 运行</td></tr>
+        </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap row">
+    <h2>安装</h2>
+    <div>
+      <ol class="steps" aria-label="Mac 和 Windows 安装步骤">
+        <li><span aria-hidden="true">1</span><b>打开启动器</b></li>
+        <li><span aria-hidden="true">2</span><b>填写代理</b></li>
+        <li><span aria-hidden="true">3</span><b>进入桌面</b></li>
+      </ol>
+      <div class="platform-grid">
+        <article class="tone-card platform">
+          <h3>macOS</h3>
+          <p>Apple Silicon · 可本地构建 DMG</p>
+          <a class="tone-btn tone-focus" data-variant="secondary" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.md">Mac 安装指南</a>
+        </article>
+        <article class="tone-card platform">
+          <h3>Windows</h3>
+          <p>x64 · 实验版</p>
+          <a class="tone-btn tone-focus" data-variant="secondary" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.md">Windows 安装指南</a>
+          <a class="tone-focus platform-help" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.md#没有-wsl-时">还没有 WSL 2？</a>
+        </article>
+        <article class="tone-card platform">
+          <h3>Ubuntu 24.04</h3>
+          <p>x86_64 · 独立主机</p>
+          <a class="tone-btn tone-focus" data-variant="secondary" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/INSTALL.md">Ubuntu 安装指南</a>
+        </article>
+      </div>
+      <a class="tone-btn tone-focus" data-variant="primary" href="https://github.com/Zephyr596/agent-harbor">获取源码与构建指南</a>
+      <p class="note">Mac 实验版已验证 DMG 挂载、命令行创建工作空间和桌面重连。DMG 目前在本地构建，尚未签名或公证。<a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.md#mac-本机入口">查看构建步骤</a>。</p>
+      <details class="tone-accordion-item detail-block">
+        <summary class="tone-accordion-trigger tone-focus">系统要求与源码安装</summary>
+        <div class="tone-accordion-panel">
+          <p>Mac 需要 macOS 14+、ARM64 Python 3.10+、Homebrew，首次安装建议预留约 18 GiB。Windows 需要 Windows 10 22H2 或 11、带 Tk 的 64 位 Python 3.10+，首次安装建议预留约 20 GiB。Ubuntu 需要 Docker Engine 与 Compose。</p>
+          <div class="tone-code-block copy-block">
+        <code id="clone-cmd">git clone https://github.com/Zephyr596/agent-harbor.git</code>
+        <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#clone-cmd" aria-label="复制 Git 命令" hidden>复制</button>
+          </div>
+        </div>
+      </details>
+      <p class="note">Mac 和 Windows 请先用测试账号。<a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ACCEPTANCE.md">查看验收进度</a>。</p>
+    </div>
+  </div>
+</section>
+
+<section id="agent" class="tint">
+  <div class="wrap row">
+    <h2>让 Agent 来装</h2>
+    <div>
+      <p class="intro">复制给 WorkBuddy 或 Claude Code。它会先检查环境和估算下载量，等你确认再继续。</p>
+      <button class="tone-btn tone-focus" data-variant="primary" type="button" data-copy="#agent-prompt" aria-label="复制 Agent 安装提示词" hidden>复制提示词</button>
+      <details class="tone-accordion-item detail-block">
+        <summary class="tone-accordion-trigger tone-focus">预览完整提示词</summary>
+        <div class="tone-code-block copy-block prompt">
+        <pre id="agent-prompt">请按 https://github.com/Zephyr596/agent-harbor 的 AGENT-USE.md 帮我完成本机安装。先从可信源码运行只读预检。没有离线包路径时，用预检给出的推荐目录和下载量，直接问我是否开始下载，允许我改目录。确认后请补齐、校验，并继续引导到启动器。每次只告诉我当前进度和下一步。下载、创建或唤醒专用环境、部署和公网探测分别征得我的确认。密钥与登录由我在窗口处理。请使用本机专用环境和独立出口。</pre>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap row">
+    <h2>和其他做法比</h2>
+    <details class="tone-accordion-item detail-block">
+      <summary class="tone-accordion-trigger tone-focus">展开云电脑、本机直装和虚拟机对比</summary>
+      <div class="tone-accordion-panel">
+      <div class="tone-table-wrap table-scroll tone-focus" tabindex="0" role="region" aria-label="工作空间方案对比">
+        <table class="tone-table compare">
+          <thead>
+            <tr><th scope="col">对比项</th><th scope="col">云电脑 / 远程 Mac</th><th scope="col">中转接口</th><th scope="col">本机直接装</th><th scope="col">整机虚拟机</th><th scope="col" class="us">Agent Harbor</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">跑在哪</th><td>别人的机器</td><td>别人的服务器</td><td>你的电脑，和日常环境混用</td><td>你的电脑</td><td class="us">你的电脑，一个轻量专用客机</td></tr>
+            <tr><th scope="row">账号与对话</th><td>存在对方那里</td><td>对方能读到</td><td>和日常资料混在一起</td><td>隔离</td><td class="us">隔离</td></tr>
+            <tr><th scope="row">图形与登录</th><td>隔着远程画面</td><td>没有</td><td>宿主浏览器</td><td>完整</td><td class="us">完整桌面和内部 Chrome</td></tr>
+            <tr><th scope="row">代理断了</th><td>看服务商</td><td>—</td><td>常常退回直连</td><td>看配置</td><td class="us">阻断</td></tr>
+            <tr><th scope="row">花费</th><td>月租</td><td>按量</td><td>低</td><td>较高</td><td class="us">低，资源占用实测后公布</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">按做法分类比较，不指任何具体产品，它们各有适用的场景。</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="limits" class="tint">
+  <div class="wrap row">
+    <h2>不做的事和已知限制</h2>
+    <div class="two">
+      <div>
+        <h3>不做</h3>
+        <ul class="plain">
+          <li>不卖账号、模型或代理线路，也不代办身份验证。</li>
+          <li>不复制宿主浏览器资料，不导入宿主的 Claude 登录或 SSH 密钥，不读邮箱验证码。</li>
+          <li>启动器不上报任何使用数据。诊断只在你手动复制时生成，去掉了 IP、路径、身份和凭据。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>限制</h3>
+        <ul class="plain">
+          <li>出口只支持 Shadowsocks-2022 / IPv4 TCP；公网 UDP 和 IPv6 受限。</li>
+          <li>Chrome / Electron 以 <code>--no-sandbox</code> 运行。一个工作空间只给一个人用，不是多租户隔离。</li>
+          <li>电脑休眠或关机时任务不会继续。</li>
+          <li>Desktop 钥匙串持久化还没解决。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="docs">
+  <div class="wrap row">
+    <h2>文档</h2>
+    <ul class="doclist">
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/PRODUCT.md">产品定义</a> 为谁、做什么、不做什么</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ARCHITECTURE.md">架构铁律</a> 每次改动都要满足的约束</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ROADMAP.md">路线图</a> 接下来做什么、按什么顺序</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ACCEPTANCE.md">验收指南</a> Mac、Windows、Ubuntu 逐项验收</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/AGENT-USE.md">Agent 使用约定</a> 让 Agent 安全地代为操作</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/SECURITY.md">安全边界</a> 访问与凭据</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/TROUBLESHOOTING.md">故障排查</a> 中断、诊断与恢复</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/issues">Issues</a> 问题反馈</li>
+    </ul>
+  </div>
+</section>
+
+<section id="faq" class="tint">
+  <div class="wrap row">
+    <h2>常见问题</h2>
+    <div class="tone-accordion faq-list">
+      <details class="tone-accordion-item" id="faq-session">
+        <summary class="tone-accordion-trigger tone-focus">关网页、停工作区和关机有什么区别？</summary>
+        <div class="tone-accordion-panel"><p>关网页只断开画面，重新连接可回到正在运行的桌面。用启动器停机，文件和配置会保留，正在运行的任务会结束。宿主休眠或关机期间，任务也不会继续。</p></div>
+      </details>
+      <details class="tone-accordion-item">
+        <summary class="tone-accordion-trigger tone-focus">Mac 和 Windows 分别需要准备什么？</summary>
+        <div class="tone-accordion-panel"><p>Mac 当前面向 Apple Silicon，运行在 Colima 专用客机里。Windows 面向 x64，使用已启用的 WSL 2 和专用发行版。两者都不需要 Docker Desktop。版本、空间和下载入口见 <a href="#install">安装要求</a>。</p></div>
+      </details>
+      <details class="tone-accordion-item">
+        <summary class="tone-accordion-trigger tone-focus">需要自带什么代理？</summary>
+        <div class="tone-accordion-panel"><p>首版支持 Shadowsocks-2022 / IPv4 TCP，需要你自己的服务器地址、端口和密钥。准备离线包可使用本机网络，工作空间运行时的应用出站则经独立代理。</p></div>
+      </details>
+      <details class="tone-accordion-item">
+        <summary class="tone-accordion-trigger tone-focus">可以让 WorkBuddy 帮忙安装吗？</summary>
+        <div class="tone-accordion-panel"><p>可以。<a href="#agent">复制安装提示词</a>后，它会先检查依赖，推荐离线包目录并估算下载量。确认后可继续补齐和校验资源，密钥和登录由你在窗口中处理。</p></div>
+      </details>
+      <details class="tone-accordion-item">
+        <summary class="tone-accordion-trigger tone-focus">哪些能力还在验收？</summary>
+        <div class="tone-accordion-panel"><p>Mac 和 Windows 的实机验收仍在进行。可以先体验离线桌面和文件操作，联网验证请使用测试账号。具体进展见<a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ACCEPTANCE.md">验收指南</a>。</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="closing" aria-labelledby="closing-title">
+  <div class="wrap">
+    <h2 id="closing-title">打开你的第一个工作空间</h2>
+    <div class="actions">
+      <a class="tone-btn tone-focus" data-variant="primary" data-size="lg" href="#install">选择安装平台</a>
+      <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="#agent">让 Agent 协助安装</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <a class="tone-focus" href="https://github.com/Zephyr596/agent-harbor">GitHub 源码</a>
+    <p>原创代码与文档采用 <a href="https://github.com/Zephyr596/agent-harbor/blob/main/LICENSE">MIT</a> 许可；第三方组件保留各自许可，见<a href="https://github.com/Zephyr596/agent-harbor/blob/main/THIRD_PARTY_NOTICES.md">第三方说明</a>。基于 LinuxServer Webtop、Selkies、PRoot Apps 和 sing-box。Claude 是 Anthropic 的商标，本项目与 Anthropic 无关联。</p>
+  </div>
+</footer>
+
+<div class="sr-only" id="copy-status" role="status"></div>
+<script src="../main.js" defer></script>
+</body>
+</html>
