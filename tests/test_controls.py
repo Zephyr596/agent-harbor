@@ -34,6 +34,14 @@ with patch.dict(sys.modules, {'controls': CONTROLS}):
 
 
 class ApplicationCommands(unittest.TestCase):
+    def test_busy_browser_shortcut_shows_desktop_feedback(self):
+        message = 'Another operation is running. Wait for it to finish.'
+        with patch.object(CONTROLS, 'start', side_effect=RuntimeError(message)) as start, \
+                patch.object(CONTROLS.subprocess, 'run') as dialog:
+            self.assertEqual(CONTROLS.open_browser_shortcut(), 1)
+            start.assert_called_once_with('open-browser')
+            dialog.assert_called_once_with(['xmessage', '-center', message], check=False)
+
     def test_panel_failure_hints_only_accept_known_categories_for_failed_apps(self):
         value = dict(persistent=True, links='disabled', active=[], failed=['claude'],
                      failures={'chrome': 'package', 'claude': 'cancelled', 'other': 'private'})

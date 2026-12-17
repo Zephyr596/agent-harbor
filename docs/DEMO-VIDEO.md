@@ -19,14 +19,14 @@
 | # | 时长 | 画面 | 要证明的点 |
 | --- | --- | --- | --- |
 | 1 | 6 秒 | 双击 `mac/Harbor.command`，管理窗口出现，选择 **Open browser desktop** → **Run**，浏览器打开桌面 | 本机一键打开，浏览器里就是桌面 |
-| 2 | 8 秒 | 打开 Selkies 侧栏 → 展开 **Harbor actions** → **Open Chrome**，Chrome 窗口打开一个测试页面（如 `example.com`） | 工作区内有独立 Chrome |
+| 2 | 4–6 秒 | 在工作区的普通 Chrome 窗口用持久资料打开一个公开示例页，再展开 Selkies 侧栏的 **Harbor actions** | 工作区内有独立 Chrome |
 | 3 | 8 秒 | 点 **Workspace 2**，在 Claude Desktop 的新对话中提交合成任务，展示回复开始生成 | Claude Desktop 在隔离工作区中运行 |
-| 4 | 10 秒 | 关闭桌面显示标签页，停 2 秒；从管理窗口选 **Reopen browser desktop**，回到同一个 Claude Desktop 窗口和对话 | 断开后可回到原有会话 |
-| 5 | 8 秒 | 在工作区终端运行 `curl -m 5 https://1.1.1.1`，显示超时/失败 | 直连被阻断 |
+| 4 | 6–8 秒 | 关闭桌面显示标签页再打开，或在同一标签页离开桌面再返回，回到同一个 Claude Desktop 窗口和对话 | 断开后可回到原有会话 |
+| 5 | 约 3 秒 | 在工作区终端运行 `curl -q --noproxy '*' --max-time 5 https://1.1.1.1`，保留命令和实际超时结果，剪去等待 | 直连被阻断 |
 
 第 5 镜不要运行会显示出口 IP 的命令（如 `curl api.ipify.org`）。如果想展示「代理正常」，用管理窗口的 **Check independent egress** 结果页，并确认画面里没有 IP。
 
-镜头之间可以剪掉等待时间，第 4 镜保留实际断开和重连。Claude Desktop 的对话只能展示同一会话恢复。若使用 Claude Code 并在重连后观察到本地任务继续输出，才用这段画面证明任务持续运行。
+镜头之间可以剪掉等待时间，第 4 镜保留实际离开桌面和重新连接的画面。若显示浏览器空白页，用字幕说明这是离开桌面后的空白页。Claude Desktop 的对话只能展示同一会话恢复。若使用 Claude Code 并在重连后观察到本地任务继续输出，才用这段画面证明任务持续运行。
 
 ## 录制与导出
 

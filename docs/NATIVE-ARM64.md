@@ -140,6 +140,8 @@ python3 tools/native_panel.py --offline /absolute/path/to/arm64-bundle --persist
 2. 使用持久 Claude 时，在**客机终端**按提示创建或解锁钥匙串，不在网页输入密码。浏览器首次条款由用户处理。等待期间同一应用不会重复启动，已有窗口可点击切换。
 3. 浏览器断线不会关闭应用。使用应用菜单正常退出后可以再次打开。全部退出后在客机终端按 Ctrl+C 结束启动器，再做停机、备份等管理操作。若终端异常退出，先检查 `./harbor status --experimental-arm64 --json`，不要重复发起未确认的请求。
 
+ARM64 下，`Control+Return` 后按 `b` 与 **Open Chrome** 调用同一启动操作。桌面快捷方式中的链接参数（包括 `xdg-open`）以及 `--restore-last-session` 不受此入口支持。请在工作区 Chrome 中打开网页。持久模式仍会保留 Chrome 资料。
+
 启动器只接受来自同 UID 的本地固定请求。Webtop 仅只读挂载 `.harbor/native-panel`，不接收 Docker 套接字、离线目录、宿主命令或账号目录。网页沿用面板的控制权限与同源校验，但桌面内同 UID 的进程也能请求启动；只用于单用户可信桌面。每次启动重新校验官方包并解包，不执行安装脚本。应用与桌面共享 X11 信任边界；不同应用的文件目录分开，但不能视为相互不可信的租户。
 
 ### 在浏览器与应用间传文件

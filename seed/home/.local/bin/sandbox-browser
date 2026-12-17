@@ -1,6 +1,9 @@
 #!/bin/sh
 if [ "${HARBOR_NATIVE_APPS:-}" = arm64 ]; then
-  [ "$#" -eq 0 ] || exit 64
+  if [ "$#" -ne 0 ]; then
+    echo 'Open links inside workspace Chrome. The ARM64 launcher does not accept arguments.' >&2
+    exit 64
+  fi
   exec /usr/bin/python3 -I -B /opt/agent-harbor/notifications/controls.py open-browser
 fi
 # Existing PRoot Chrome: Docker-isolated only; Chromium process sandbox is NOT enabled.

@@ -318,12 +318,24 @@ def install(app, supervisor, api_prefix):
     app.router.add_post(api_prefix + '/api/desktop-controls/action', action)
 
 
+def open_browser_shortcut():
+    try:
+        start('open-browser')
+    except RuntimeError as error:
+        message = str(error)
+    except (ValueError, OSError):
+        message = 'Could not start Chrome. Check Harbor actions and the launcher.'
+    else:
+        return 0
+    subprocess.run(['xmessage', '-center', message], check=False)
+    return 1
+
+
 if __name__ == '__main__':
     # The inherited fd holds the operation lock even if Selkies restarts.
     os.umask(0o077)
     if sys.argv[1:] == ['open-browser'] and native_apps():
-        start('open-browser')
-        sys.exit(0)
+        sys.exit(open_browser_shortcut())
     action, descriptor = sys.argv[1:]
     with os.fdopen(int(descriptor), 'a'):
         job = {'action': action, 'state': 'running', 'started': int(time.time())}
