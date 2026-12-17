@@ -1,5 +1,7 @@
 # Agent Harbor 路线图
 
+[English](ROADMAP.en.md)
+
 目标是一个通过浏览器使用的轻量、独立、持久化 AI 工作空间（定义见[产品定义](PRODUCT.md)）。近期里程碑 **L3**：没有项目私有上下文的 Agent 仅凭公开交付物，能在受支持设备上完成检测、授权、安装、验收、诊断与恢复。普通用户无需编辑 Compose、学习 Linux 或先租服务器。所有里程碑受[架构铁律](ARCHITECTURE.md)约束。
 
 ## 起点与证据

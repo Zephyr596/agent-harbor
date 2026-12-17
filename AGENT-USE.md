@@ -1,5 +1,7 @@
 # 让 Agent 协助安装
 
+[English](AGENT-USE.en.md)
+
 这是面向部署者的操作入口，不代替仓库维护规则。先阅读[支持范围](docs/PRODUCT.md)、[安装](docs/INSTALL.md)与[安全说明](docs/SECURITY.md)。
 
 ## 可复制的委托说明

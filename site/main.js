@@ -1,7 +1,13 @@
 const zh = document.documentElement.lang.startsWith('zh');
 const text = zh
-  ? { copied: '已复制', copyDone: '成功', manual: '请手动复制', selected: '已选中文本，请使用系统复制命令。' }
-  : { copied: 'Copied', copyDone: ' succeeded', manual: 'Copy manually', selected: 'Text selected. Use your system copy command.' };
+  ? {
+    copied: '已复制', copyDone: '成功', manual: '请手动复制', selected: '已选中文本，请使用系统复制命令。',
+    fail: '模拟代理中断', restore: '恢复代理', up: '代理正常，应用经代理出网。', down: '代理中断：应用流量被阻断，没有直连回退。',
+  }
+  : {
+    copied: 'Copied', copyDone: ' succeeded', manual: 'Copy manually', selected: 'Text selected. Use your system copy command.',
+    fail: 'Simulate proxy failure', restore: 'Restore proxy', up: 'Proxy up: apps reach the internet through it.', down: 'Proxy down: app traffic is blocked, with no direct fallback.',
+  };
 
 const theme = document.querySelector('.theme-toggle');
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -32,50 +38,100 @@ systemTheme.addEventListener('change', applyTheme);
 applyTheme();
 theme.hidden = false;
 
-const tour = document.querySelector('.tour-controls');
-const tourTabs = [...tour.querySelectorAll('[role="tab"]')];
-const highlight = document.querySelector('.shot-highlight');
+function setupTabs(list, initial) {
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
 
-function showTourStop(selected) {
-  for (const tab of tourTabs) {
-    const active = tab === selected;
-    tab.setAttribute('aria-selected', String(active));
-    tab.tabIndex = active ? 0 : -1;
-    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  function select(selected) {
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+    }
   }
-  highlight.dataset.view = selected.id;
+
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (event) => {
+      const next = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+      if (event.isComposing || next === undefined) return;
+      event.preventDefault();
+      select(tabs[next]);
+      tabs[next].focus();
+    });
+  }
+
+  select(tabs.find((tab) => tab.dataset.os === initial) || tabs[0]);
+  list.hidden = false;
+  list.parentElement.classList.add('is-tabbed');
 }
 
-for (const [index, tab] of tourTabs.entries()) {
-  tab.addEventListener('click', () => showTourStop(tab));
-  tab.addEventListener('keydown', (event) => {
-    const next = {
-      ArrowLeft: (index + tourTabs.length - 1) % tourTabs.length,
-      ArrowRight: (index + 1) % tourTabs.length,
-      Home: 0,
-      End: tourTabs.length - 1,
-    }[event.key];
-    if (event.isComposing || next === undefined) return;
-    event.preventDefault();
-    showTourStop(tourTabs[next]);
-    tourTabs[next].focus();
+function visitorOS() {
+  const hint = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  const agent = navigator.userAgent;
+  if (/win/i.test(hint) || /Windows/.test(agent)) return 'windows';
+  if (/mac/i.test(hint) || /Macintosh/.test(agent)) return 'mac';
+  if (/linux/i.test(hint) && !/Android/.test(agent)) return 'ubuntu';
+  return 'mac';
+}
+
+document.querySelectorAll('.quickstart-tabs').forEach((list) => setupTabs(list, visitorOS()));
+
+const clocks = [...document.querySelectorAll('[data-elapsed]')];
+function pad(value) {
+  return String(value).padStart(2, '0');
+}
+function render(clock, seconds) {
+  clock.textContent = Math.floor(seconds / 3600) + ':' + pad(Math.floor(seconds / 60) % 60) + ':' + pad(seconds % 60);
+}
+for (const clock of clocks) render(clock, Number(clock.dataset.elapsed));
+if (clocks.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  setInterval(() => {
+    for (const clock of clocks) {
+      const seconds = Number(clock.dataset.elapsed) + 1;
+      clock.dataset.elapsed = String(seconds);
+      render(clock, seconds);
+    }
+  }, 1000);
+}
+
+const simButton = document.querySelector('[data-sim]');
+if (simButton) {
+  const route = document.querySelector('.route');
+  const status = document.querySelector('[data-sim-status]');
+  const counter = document.querySelector('[data-drops]');
+  let drops = Number(counter.textContent);
+  simButton.hidden = false;
+  simButton.addEventListener('click', () => {
+    const down = !route.classList.contains('down');
+    route.classList.toggle('down', down);
+    simButton.textContent = down ? text.restore : text.fail;
+    simButton.setAttribute('aria-pressed', String(down));
+    status.textContent = down ? text.down : text.up;
+    for (const node of document.querySelectorAll('[data-up]')) {
+      node.textContent = down ? node.dataset.down : node.dataset.up;
+    }
+    if (down) {
+      drops += 1;
+      counter.textContent = String(drops);
+    }
   });
 }
 
-showTourStop(tourTabs[0]);
-tour.hidden = false;
-highlight.hidden = false;
-
 function openLinkedAnswer() {
-  if (window.location.hash === '#faq-session') {
-    document.querySelector('#faq-session').open = true;
-  }
+  const target = window.location.hash && document.getElementById(window.location.hash.slice(1));
+  if (target && target.tagName === 'DETAILS') target.open = true;
 }
 
 window.addEventListener('hashchange', openLinkedAnswer);
 openLinkedAnswer();
 
-const status = document.querySelector('#copy-status');
+const copyStatus = document.querySelector('#copy-status');
 
 document.querySelectorAll('[data-copy]').forEach((button) => {
   const source = document.querySelector(button.dataset.copy);
@@ -84,11 +140,11 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
   button.hidden = false;
   button.addEventListener('click', async () => {
     clearTimeout(reset);
-    status.textContent = '';
+    copyStatus.textContent = '';
     try {
       await navigator.clipboard.writeText(source.textContent.trim());
       button.textContent = text.copied;
-      status.textContent = button.getAttribute('aria-label') + text.copyDone;
+      copyStatus.textContent = button.getAttribute('aria-label') + text.copyDone;
     } catch {
       const details = source.closest('details');
       if (details) details.open = true;
@@ -98,7 +154,7 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
       selection.removeAllRanges();
       selection.addRange(range);
       button.textContent = text.manual;
-      status.textContent = text.selected;
+      copyStatus.textContent = text.selected;
     }
     reset = setTimeout(() => {
       button.textContent = label;

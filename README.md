@@ -10,9 +10,9 @@
 
 No accounts, subscriptions or proxy service are provided.
 
-[Website](https://zephyr596.github.io/agent-harbor/) · [中文](README.zh-CN.md) · [Product definition](docs/PRODUCT.md) · [Acceptance guide](docs/ACCEPTANCE.md) · [Installation](docs/INSTALL.md) · [Agent-assisted install](AGENT-USE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security](docs/SECURITY.md)
+[Website](https://zephyr596.github.io/agent-harbor/) · [中文](README.zh-CN.md) · [Product definition](docs/PRODUCT.en.md) · [Acceptance guide](docs/ACCEPTANCE.md) · [Installation](docs/INSTALL.md) · [Agent-assisted install](AGENT-USE.en.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security](docs/SECURITY.en.md)
 
-Most design documents are in Chinese for now; English translations are in progress.
+The product definition, architecture rules, roadmap, security notes, agent instructions and resource baseline are in English. Other documents, including the detailed platform guides, are in Chinese for now.
 
 ## Getting started
 
@@ -24,7 +24,7 @@ Start from a [trusted source bundle](docs/RELEASE.md) or this repository and pic
 | [Windows x64](docs/WINDOWS.md) | Double-click `Harbor.cmd`; needs 64-bit Python 3.10+ with Tk and WSL 2 enabled | The launcher can [prepare a dedicated WSL environment](docs/WINDOWS.md#准备专用环境), then create offline or [connected workspaces](docs/WINDOWS.md#联网工作区实验). Not validated on hardware; use test accounts |
 | [Ubuntu 24.04 x86_64](docs/INSTALL.md) | Run `./harbor doctor` on a dedicated host | Fresh CPU install template, for users who want it always on or reachable from several devices |
 
-For a first local try you can [let an agent help](AGENT-USE.md). It starts with a read-only preflight (`python3 -IBS tools/probe_host.py --local` on Apple Silicon, `py -3 -IBS tools/probe_host.py --local` on Windows), recommends an offline bundle folder, estimates the download, and continues only after you confirm.
+For a first local try you can [let an agent help](AGENT-USE.en.md). It starts with a read-only preflight (`python3 -IBS tools/probe_host.py --local` on Apple Silicon, `py -3 -IBS tools/probe_host.py --local` on Windows), recommends an offline bundle folder, estimates the download, and continues only after you confirm.
 
 ### Advanced: deploy on a dedicated Ubuntu host
 
@@ -47,7 +47,7 @@ The egress server, DNS upstream and timezone are deployment parameters. Tokyo wa
 
 **Status: experimental reproduction baseline.** A running instance and isolated startup checks exist; the full flow has not been replayed on a second clean machine. Chrome / Electron `--no-sandbox` is a known gap: do not treat this as a complete browser process sandbox or a multi-tenant system.
 
-[Full reproduction guide](docs/REPRODUCE.md) · [Validation records](validation/DELIVERY-VALIDATION.md) · [Architecture rules](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+[Full reproduction guide](docs/REPRODUCE.md) · [Validation records](validation/DELIVERY-VALIDATION.md) · [Architecture rules](docs/ARCHITECTURE.en.md) · [Roadmap](docs/ROADMAP.en.md) · [Contributing](CONTRIBUTING.md)
 
 [App management](docs/INSTALL.md#应用管理) · [Offline backup and restore](docs/BACKUP.md) · [Host job API](docs/CONTROL.md) · [Alpha delivery process](docs/RELEASE.md)
 

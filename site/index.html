@@ -14,6 +14,7 @@
   <link rel="alternate" hreflang="zh-CN" href="https://zephyr596.github.io/agent-harbor/zh/">
   <link rel="alternate" hreflang="x-default" href="https://zephyr596.github.io/agent-harbor/">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f2662b">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/tone.css">
   <link rel="stylesheet" href="styles.css">
@@ -23,10 +24,13 @@
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand tone-focus" href="#main"><img src="assets/logo.svg" alt="" width="24" height="24">Agent Harbor</a>
+    <a class="brand tone-focus" href="#main">
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect class="logo-ink" x="13" y="8" width="9" height="40" rx="2"/><rect class="logo-ink" x="42" y="8" width="9" height="40" rx="2"/><rect class="logo-brand" x="22" y="24" width="20" height="7"/><path class="logo-wave" d="M8 56q6-5 12 0t12 0t12 0t12 0" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
+      Agent Harbor
+    </a>
     <nav aria-label="Main">
       <a class="tone-focus" href="#what">Features</a>
-      <a class="tone-focus" href="#install">Install</a>
+      <a class="tone-focus" href="#install">Quick start</a>
       <a class="tone-focus" href="#limits">Limits</a>
       <a class="tone-focus" href="#faq">FAQ</a>
       <a class="tone-focus" href="#docs">Docs</a>
@@ -34,6 +38,8 @@
     <div class="top-end">
       <a class="tone-focus lang-switch" href="zh/" hreflang="zh-CN" lang="zh-CN">中文</a>
       <button class="tone-btn tone-focus theme-toggle" type="button" data-variant="ghost" data-size="sm" aria-pressed="false" hidden>Dark mode</button>
+      <a class="tone-btn tone-focus gh-link" data-variant="secondary" data-size="sm" href="https://github.com/Zephyr596/agent-harbor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+      <a class="tone-btn tone-focus top-cta" data-variant="primary" data-size="sm" href="#install">Get started</a>
     </div>
   </div>
 </header>
@@ -42,199 +48,329 @@
 
 <section class="hero">
   <div class="wrap">
-    <h1 class="tone-display-heading">An isolated desktop<br>for your AI agents</h1>
-    <p class="lead">Agent Harbor runs a persistent Linux desktop on your own Mac or Windows machine and opens it in a browser tab. Agents get their own Chrome, files and accounts, away from yours. App traffic leaves only through a proxy you configure; if the proxy drops, the network is blocked, not bypassed.</p>
+    <p class="eyebrow"><i aria-hidden="true"></i>Open source · MIT · Experimental</p>
+    <h1>An isolated desktop for your <em>AI agents</em></h1>
+    <p class="lead">A persistent Linux desktop on your own Mac or Windows machine, opened in a browser tab. Agents get their own Chrome, files and accounts. If your proxy drops, the network is blocked, not bypassed.</p>
     <p class="actions">
-      <a class="tone-btn tone-focus" data-variant="primary" data-size="lg" href="#install">Install</a>
-      <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="https://github.com/Zephyr596/agent-harbor">View on GitHub</a>
+      <a class="tone-btn tone-focus" data-variant="primary" data-size="lg" href="#install">Get started</a>
+      <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="#agent">Let an agent install it</a>
     </p>
-    <p class="note hero-meta">Experimental · MIT · Built on LinuxServer Webtop and Selkies · Single-user, not a sandbox for untrusted code (<a href="#limits">known gaps</a>)</p>
+    <p class="hero-meta">Built on LinuxServer Webtop and Selkies · Single-user, not a sandbox for untrusted code · <a href="#limits">Known gaps</a></p>
+    <figure class="stage">
+      <div class="browser">
+        <div class="browser-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">https://localhost:3001</span></div>
+        <img src="assets/desktop.png" alt="Agent Harbor browser desktop: the Harbor panel in the Selkies sidebar opens Claude, the workspace Chrome, a terminal and workspaces" width="1920" height="1230">
+      </div>
+      <div class="chip chip-a"><span class="pulse" aria-hidden="true"></span><div><b>Tab closed</b><span>2 tasks still running</span></div></div>
+      <div class="chip chip-b"><span class="blocked" aria-hidden="true"></span><div><b>Direct connection blocked</b><span>Only your proxy is allowed</span></div></div>
+      <figcaption>Demo screenshot of a local workspace. Floating notes are illustrations.</figcaption>
+    </figure>
   </div>
-  <figure class="shot wrap">
-    <div class="shot-frame">
-      <img class="tone-card" src="assets/desktop.png" alt="Agent Harbor browser desktop: the Harbor panel in the Selkies sidebar opens Claude, the workspace Chrome, a terminal and workspaces" width="1920" height="1230">
-      <span class="shot-highlight" aria-hidden="true" hidden></span>
-    </div>
-    <figcaption>Demo screenshot of a local workspace.</figcaption>
-    <div class="tone-tabs desktop-tour">
-      <div class="tone-tabs-list tour-controls" role="tablist" aria-label="Desktop tour" hidden>
-        <button class="tone-tabs-trigger tone-focus" id="tour-browser" type="button" role="tab" aria-controls="demo-browser" aria-selected="true">Workspace Chrome</button>
-        <button class="tone-tabs-trigger tone-focus" id="tour-claude" type="button" role="tab" aria-controls="demo-claude" aria-selected="false" tabindex="-1">Claude Desktop</button>
-        <button class="tone-tabs-trigger tone-focus" id="tour-workspace" type="button" role="tab" aria-controls="demo-workspace" aria-selected="false" tabindex="-1">Workspaces</button>
-      </div>
-      <div class="tone-tabs-panel" id="demo-browser" role="tabpanel" aria-labelledby="tour-browser" tabindex="0">
-        <p>Open the Chrome that lives inside the workspace from the sidebar. You finish email verification and OAuth redirects there yourself; its profile never touches your host browser.</p>
-      </div>
-      <div class="tone-tabs-panel" id="demo-claude" role="tabpanel" aria-labelledby="tour-claude" tabindex="0">
-        <p>Launch Claude Desktop (official Linux beta) from the sidebar and check its version. Claude Code and other CLI agents run in the workspace terminal.</p>
-      </div>
-      <div class="tone-tabs-panel" id="demo-workspace" role="tabpanel" aria-labelledby="tour-workspace" tabindex="0">
-        <p>Switch between the browser, Claude and the terminal. Project files stay in <code>/config/projects</code>. Close the tab and reconnect later to the same running desktop.</p>
-      </div>
-    </div>
-  </figure>
 </section>
 
-<section id="use-cases" aria-labelledby="use-cases-title">
+<section id="scenes">
   <div class="wrap">
-    <h2 id="use-cases-title">Why use it</h2>
-    <div class="scenario-grid">
-      <article class="tone-card scenario">
-        <div class="scene scene-files" aria-hidden="true">
-          <div class="scene-folder"></div>
-          <span>⇄</span>
-          <div class="scene-sheet"></div>
+    <article class="scene" id="persist">
+      <div class="scene-copy">
+        <h2 class="big">Close the tab. Work keeps going.</h2>
+        <p class="sub">Disconnecting only stops the video stream. Agents, terminals and downloads keep running while the host stays awake.</p>
+        <ul class="points">
+          <li>Reconnect later to the same running desktop</li>
+          <li>Stopping is explicit and keeps your files</li>
+          <li>Nothing runs while the host sleeps or is off</li>
+        </ul>
+        <a class="more tone-focus" href="#faq-session">Disconnect vs. stop →</a>
+      </div>
+      <div class="panel" aria-hidden="true">
+        <div class="mock">
+          <div class="tabstrip"><span class="closed">localhost:3001 — Agent Harbor</span><span>New tab</span></div>
+          <div class="mock-body">
+            <p class="status-line"><span class="pulse"></span>Workspace running · display disconnected</p>
+            <ul class="tasks">
+              <li><span class="pulse"></span><div><b>Claude Code</b><small>Refactoring tests in /config/projects/api</small></div><time data-elapsed="2467">0:41:07</time></li>
+              <li><span class="pulse"></span><div><b>Terminal</b><small>npm run build -- --watch</small></div><time data-elapsed="4350">1:12:30</time></li>
+              <li><span class="pulse"></span><div><b>Chrome</b><small>Downloading dataset.csv</small></div><time data-elapsed="192">0:03:12</time></li>
+            </ul>
+          </div>
         </div>
-        <h3>Keep agents off your main account</h3>
-        <p>No host browser profile, SSH keys or Claude login are copied in. Hand over only the files you upload.</p>
-        <a class="tone-focus" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/FILES-NOTIFICATIONS.md">File transfer guide →</a>
-      </article>
-      <article class="tone-card scenario">
-        <div class="scene scene-task" aria-hidden="true">
-          <div class="scene-window"><span>›_</span></div>
-          <div class="scene-track"></div>
-          <div class="scene-window"><span>›_</span></div>
+        <p class="mock-note">Illustration</p>
+      </div>
+    </article>
+
+    <article class="scene flip" id="network">
+      <div class="scene-copy">
+        <h2 class="big">Proxy down. Network down.</h2>
+        <p class="sub">Apps can reach only the proxy you configure, and DNS goes through the tunnel. If the proxy fails, traffic stops. It never falls back to your own connection.</p>
+        <ul class="points">
+          <li>Three containers share one firewall namespace</li>
+          <li>IPv6 and direct DNS are denied</li>
+          <li>The desktop listens only on 127.0.0.1</li>
+        </ul>
+        <a class="more tone-focus" href="#rules">See every rule →</a>
+      </div>
+      <div class="panel">
+        <div class="mock">
+          <div class="mock-body">
+            <div class="route" aria-hidden="true">
+              <div class="node">Apps<small>Chrome, Claude</small></div>
+              <div class="node">Firewall<small>shared namespace</small></div>
+              <div class="node proxy">Your proxy<small data-up="Shadowsocks-2022" data-down="unreachable">Shadowsocks-2022</small></div>
+              <div class="node net">Internet<small>via proxy only</small></div>
+            </div>
+            <div class="direct" aria-hidden="true"><code>direct → 1.1.1.1:443</code><span class="verdict"><span class="blocked"></span>blocked · drops <span class="counter" data-drops>12</span></span></div>
+            <div class="sim">
+              <p data-sim-status aria-live="polite">Proxy up: apps reach the internet through it.</p>
+              <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-sim aria-pressed="false" hidden>Simulate proxy failure</button>
+            </div>
+          </div>
         </div>
-        <h3>Close the tab, keep the task</h3>
-        <p>Disconnecting only stops the video stream. Long-running agents keep going while the host stays awake.</p>
-        <a class="tone-focus" href="#faq-session">Disconnect vs. stop →</a>
-      </article>
-      <article class="tone-card scenario">
-        <div class="scene scene-network" aria-hidden="true">
-          <div class="scene-window"></div>
-          <span>→</span>
-          <div class="scene-gate"></div>
-          <span>→</span>
-          <div class="scene-globe"></div>
+        <p class="mock-note">Illustration of the firewall rules. On a real deployment, <code>./harbor doctor --runtime</code> checks them.</p>
+      </div>
+    </article>
+
+    <article class="scene" id="chrome">
+      <div class="scene-copy">
+        <h2 class="big">Its own Chrome.</h2>
+        <p class="sub">Sign in, verify email and finish OAuth redirects inside the workspace. Your host browser profile never comes along.</p>
+        <ul class="points">
+          <li>Pinned Chrome version, installable offline</li>
+          <li>No host cookies, passwords or extensions</li>
+          <li>You type the codes; agents never read your inbox</li>
+        </ul>
+      </div>
+      <div class="panel" aria-hidden="true">
+        <div class="mock">
+          <div class="mock-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">accounts.example.com</span></div>
+          <div class="signin">
+            <span class="avatar"></span>
+            <h4>Sign in</h4>
+            <span class="field">you@example.com</span>
+            <span class="fake-btn">Next</span>
+          </div>
         </div>
-        <h3>Fail-closed egress</h3>
-        <p>Apps can reach only your proxy. DNS goes through the tunnel. No direct fallback, ever.</p>
-        <a class="tone-focus" href="#network">Network rules →</a>
-      </article>
-    </div>
+        <div class="badges"><span>Separate profile</span><span>Pinned version</span><span>Proxy-only network</span></div>
+      </div>
+    </article>
+
+    <article class="scene flip" id="agent">
+      <div class="scene-copy">
+        <h2 class="big">An agent can install it.</h2>
+        <p class="sub">The docs are written for agents with no prior context. Paste the prompt into Claude Code, Codex or a similar agent. It runs a read-only preflight first, then asks before every download or change.</p>
+        <div class="prompt-tools">
+          <button class="tone-btn tone-focus" data-variant="primary" type="button" data-copy="#agent-prompt" aria-label="Copy agent install prompt" hidden>Copy the prompt</button>
+          <a class="tone-focus more" style="margin:0" href="https://github.com/Zephyr596/agent-harbor/blob/main/AGENT-USE.en.md">Agent instructions →</a>
+        </div>
+        <details class="tone-accordion-item detail-block prompt-box">
+          <summary class="tone-accordion-trigger tone-focus">Preview the prompt</summary>
+          <div class="tone-accordion-panel"><pre id="agent-prompt">Follow AGENT-USE.md in https://github.com/Zephyr596/agent-harbor to install it on this machine. Start with the read-only preflight from trusted source. If I have no offline bundle path, use the recommended folder and download size from the preflight and ask me whether to start, letting me change the folder. After I confirm, fetch and verify the files and guide me to the launcher. Tell me only the current step and the next one. Ask separately before downloading, creating or waking the dedicated environment, deploying, and running public network probes. I will enter keys and sign in myself in the window. Use the dedicated local environment and the independent egress.</pre></div>
+        </details>
+      </div>
+      <div class="panel" aria-hidden="true">
+        <div class="mock term">
+          <div class="mock-bar"><span class="dots"><i></i><i></i><i></i></span>Terminal</div>
+<pre><span class="p">$</span> python3 -IBS tools/probe_host.py --local
+{ <span class="k">"route"</span>: <span class="s">"mac"</span>,
+  <span class="k">"bundle"</span>: { <span class="k">"arch"</span>: <span class="s">"arm64"</span>, <span class="k">"verified"</span>: false,
+    <span class="k">"suggested_folder"</span>: <span class="s">"~/Library/Application Support/
+      AgentHarbor/bundles/arm64"</span>,
+    <span class="k">"estimated_bytes"</span>: 1400000000 },
+  <span class="k">"blockers"</span>: [], <span class="k">"next"</span>: <span class="s">"download_bundle"</span>, <span class="k">"ok"</span>: true }
+<span class="c"># abridged</span></pre>
+          <div class="ask"><b>Agent:</b> Preflight passed with no blockers. Download about 1.4 GB into the suggested folder?<br><span>Yes, start</span><span>Change folder</span></div>
+        </div>
+        <p class="mock-note">Illustration based on the preflight's real fields</p>
+      </div>
+    </article>
   </div>
 </section>
 
 <section id="what">
-  <div class="wrap row">
-    <h2>What's inside</h2>
-    <div class="feature-board">
-      <div><h3>Desktop</h3><p><span>Full Linux desktop in the browser</span><span>Dynamic resolution</span><span>Long-text clipboard</span><span>CJK input</span></p></div>
-      <div><h3>Apps and tools</h3><p><span>Workspace Chrome</span><span>Claude Desktop</span><span>Claude Code</span><span>Python / Node</span></p></div>
-      <div><h3>Operations</h3><p><span>File upload and download</span><span>Browser notifications</span><span>Backup and restore</span><span>Agent-readable CLI</span></p></div>
+  <div class="wrap">
+    <div class="section-head center">
+      <h2 class="big">Everything a workspace needs</h2>
+      <p class="sub">A full Linux desktop, with the details that make daily use work.</p>
     </div>
-  </div>
-</section>
-
-<section id="network" class="tint">
-  <div class="wrap row">
-    <h2>Network rules</h2>
-    <div>
-      <figure class="tone-card network-map" aria-labelledby="network-caption">
-        <figcaption id="network-caption">Desktop access and app egress take separate paths</figcaption>
-        <div class="network-route">
-          <span class="route-label">Access</span>
-          <span class="route-node">Host browser</span>
-          <span class="route-arrow" aria-hidden="true">→</span>
-          <span class="route-node">Local workspace</span>
-        </div>
-        <div class="network-route">
-          <span class="route-label">Egress</span>
-          <span class="route-node">Workspace apps</span>
-          <span class="route-arrow" aria-hidden="true">→</span>
-          <span class="route-node">Your proxy</span>
-          <span class="route-arrow" aria-hidden="true">→</span>
-          <span class="route-node">Internet</span>
-        </div>
-      </figure>
-      <details class="tone-accordion-item detail-block" open>
-        <summary class="tone-accordion-trigger tone-focus">DNS, firewall and port rules</summary>
-        <div class="tone-accordion-panel">
-          <table class="tone-table rules" aria-label="Workspace network rules">
-            <thead><tr><th scope="col">Item</th><th scope="col">Rule</th></tr></thead>
-            <tbody>
-              <tr><td>App traffic</td><td><span class="ok">Allowed only</span> to the configured proxy (IPv4 / TCP)</td></tr>
-              <tr><td>DNS</td><td><span class="ok">Tunneled</span> through the proxy, no local fallback</td></tr>
-              <tr><td>IPv6, direct DNS</td><td><span class="ok">Denied</span></td></tr>
-              <tr><td>Proxy failure</td><td><span class="ok">Blocked</span> with a warning, never falls back to the host connection</td></tr>
-              <tr><td>Desktop port</td><td><span class="ok">Published only</span> on <code>127.0.0.1</code></td></tr>
-              <tr><td>Desktop sudo</td><td><span class="ok">Disabled</span>; processes run with <code>NoNewPrivs</code></td></tr>
-              <tr><td>Container privileges</td><td><span class="ok">No</span> privileged mode, <code>SYS_ADMIN</code>, host networking or Docker socket</td></tr>
-              <tr class="gap"><td>Chrome / Electron sandbox</td><td><span class="no">Unresolved</span> currently runs with <code>--no-sandbox</code></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </details>
+    <div class="bento">
+      <article class="cell">
+        <div class="cell-head"><h3>Files in and out</h3><p>Upload from your browser and download results. Defaults to <code>/config/projects</code>.</p></div>
+        <div class="cell-art" aria-hidden="true"><div class="mock">
+          <div class="rowline"><span>report.pdf</span><small>2.4 MB · done</small></div>
+          <div class="rowline"><span>dataset.csv</span><small>uploading</small></div>
+          <div class="rowline" style="display:block"><div class="bar"><i></i></div></div>
+        </div></div>
+      </article>
+      <article class="cell">
+        <div class="cell-head"><h3>Notifications reach you</h3><p>Desktop notifications become browser notifications while the page is open.</p></div>
+        <div class="cell-art" aria-hidden="true"><div class="mock toast">
+          <span class="toast-icon"></span><div><b>Claude</b><span>Task finished. Tests pass on fix-auth.</span></div>
+        </div></div>
+      </article>
+      <article class="cell">
+        <div class="cell-head"><h3>Backup and restore</h3><p>Offline backups while stopped. Restores go into a separate folder.</p></div>
+        <div class="cell-art" aria-hidden="true"><div class="mock">
+          <div class="rowline"><span>backup-2026-12-15</span><small><span class="ok-dot"></span>verified</small></div>
+          <div class="rowline"><span>Restore target</span><small>new folder only</small></div>
+        </div></div>
+      </article>
+      <article class="cell">
+        <div class="cell-head"><h3>CJK input and long paste</h3><p>Mac Pinyin with a candidate window, and long text pasted intact.</p></div>
+        <div class="cell-art" aria-hidden="true"><div class="mock ime">
+          <div class="ime-input"><u>zhongwen</u></div>
+          <div class="ime-cands"><span>1 <b>中文</b></span><span>2 中</span><span>3 钟</span></div>
+        </div></div>
+      </article>
+      <article class="cell">
+        <div class="cell-head"><h3>Agent-readable CLI</h3><p>Every command has JSON output, stable error codes and recovery hints.</p></div>
+        <div class="cell-art" aria-hidden="true"><div class="mock mini-term"><span class="k">$ ./harbor status --json</span>
+{"command": "status", "ok": true,
+ "services": { … }}</div></div>
+      </article>
+      <article class="cell">
+        <div class="cell-head"><h3>Optional GPU</h3><p>NVIDIA passthrough through CDI, with a CUDA compute check.</p></div>
+        <div class="cell-art" aria-hidden="true"><div class="mock">
+          <div class="rowline"><span>GPU</span><small>CDI passthrough</small></div>
+          <div class="rowline"><span>CUDA check</span><small><span class="ok-dot"></span>passed</small></div>
+        </div></div>
+      </article>
+    </div>
+    <div class="trust">
+      <div><b>Open source</b><span>MIT licensed, code and docs on GitHub.</span></div>
+      <div><b>Local first</b><span>Runs on your machine. No account, no hosted service.</span></div>
+      <div><b>No telemetry</b><span>Redacted diagnostics only when you copy them.</span></div>
     </div>
   </div>
 </section>
 
 <section id="install">
-  <div class="wrap row">
-    <h2>Install</h2>
-    <div>
-      <ol class="steps" aria-label="Mac and Windows install steps">
-        <li><span aria-hidden="true">1</span><b>Open the launcher</b></li>
-        <li><span aria-hidden="true">2</span><b>Enter your proxy</b></li>
-        <li><span aria-hidden="true">3</span><b>Open the desktop</b></li>
-      </ol>
-      <div class="platform-grid">
-        <article class="tone-card platform">
-          <h3>macOS</h3>
-          <p>Apple Silicon · experimental · build the DMG locally</p>
-          <a class="tone-btn tone-focus" data-variant="secondary" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.md">Mac guide</a>
-        </article>
-        <article class="tone-card platform">
-          <h3>Windows</h3>
-          <p>x64 · WSL 2 · experimental</p>
-          <a class="tone-btn tone-focus" data-variant="secondary" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.md">Windows guide</a>
-          <a class="tone-focus platform-help" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.md#没有-wsl-时">No WSL 2 yet?</a>
-        </article>
-        <article class="tone-card platform">
-          <h3>Ubuntu 24.04</h3>
-          <p>x86_64 · dedicated host · most tested</p>
-          <a class="tone-btn tone-focus" data-variant="secondary" href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/INSTALL.md">Ubuntu guide</a>
-        </article>
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="big">Quick start</h2>
+      <p class="sub">Pick your platform. Every route needs your own Shadowsocks-2022 server: address, port and a 16-byte Base64 key.</p>
+    </div>
+    <div class="qs-card">
+      <p class="intro">Other egress backends are on the roadmap. The launchers and installer prompts are in Chinese for now, so button labels are given in both languages.</p>
+      <div class="tone-tabs quickstart">
+        <div class="tone-tabs-list quickstart-tabs" role="tablist" aria-label="Platform" hidden>
+          <button class="tone-tabs-trigger tone-focus" id="qs-mac" data-os="mac" type="button" role="tab" aria-controls="qs-mac-panel" aria-selected="true">macOS</button>
+          <button class="tone-tabs-trigger tone-focus" id="qs-windows" data-os="windows" type="button" role="tab" aria-controls="qs-windows-panel" aria-selected="false" tabindex="-1">Windows</button>
+          <button class="tone-tabs-trigger tone-focus" id="qs-ubuntu" data-os="ubuntu" type="button" role="tab" aria-controls="qs-ubuntu-panel" aria-selected="false" tabindex="-1">Ubuntu server</button>
+        </div>
+
+        <div class="tone-tabs-panel qs-panel" id="qs-mac-panel" role="tabpanel" aria-labelledby="qs-mac" tabindex="0">
+          <h3 class="qs-title">macOS</h3>
+          <p class="qs-status"><span class="tone-badge">Experimental</span> Apple Silicon. Validated: offline deploy, desktop reconnect, backup and restore. Not yet validated: real sign-in and egress.</p>
+          <p><b>You need</b> macOS 14+, ARM64 Python 3.10+, Colima 0.10.3 and the Docker CLI (the launcher can install the last two with an existing Homebrew), and about 18 GiB free. No Docker Desktop.</p>
+          <ol class="qs-steps">
+            <li>Get the source.
+              <div class="tone-code-block copy-block">
+                <code id="qs-mac-clone">git clone https://github.com/Zephyr596/agent-harbor.git</code>
+                <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#qs-mac-clone" aria-label="Copy git command" hidden>Copy</button>
+              </div>
+            </li>
+            <li>Double-click <code>mac/Harbor.command</code>. If Colima or the Docker CLI is missing, choose <b>Prepare missing tools with Homebrew</b> (用 Homebrew 准备缺少的工具).</li>
+            <li>Choose <b>Download or complete offline bundle</b> (下载或补齐离线包), pick an empty folder outside the project, check the size, then confirm. The full bundle is about 1.4 GB.</li>
+            <li>Choose <b>Create workspace</b> (创建工作空间), enter your proxy address, port and key in the native dialog, then <b>Create and open</b> (创建并打开). The guest gets 3 CPUs and 4 GiB of RAM.</li>
+            <li>The desktop opens in your browser. Open Chrome from the Harbor sidebar to sign in. Later, choose <b>Open browser desktop</b> (打开浏览器桌面) to return.</li>
+          </ol>
+          <p class="note">If the browser shows a certificate warning, close the tab instead of clicking through. The <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.md">full Mac guide</a> (Chinese) covers the unsigned DMG build, stopping and egress changes.</p>
+        </div>
+
+        <div class="tone-tabs-panel qs-panel" id="qs-windows-panel" role="tabpanel" aria-labelledby="qs-windows" tabindex="0">
+          <h3 class="qs-title">Windows</h3>
+          <p class="qs-status"><span class="tone-badge">Experimental</span> x64. Covered by automated tests only, not yet run on real hardware. Use test accounts.</p>
+          <p><b>You need</b> Windows 10 22H2 or 11 x64, 64-bit Python 3.10+ with Tk, WSL 2, and about 20 GiB free. No Docker Desktop; your existing WSL distributions are left alone.</p>
+          <ol class="qs-steps">
+            <li>Get the source with <code>git clone</code> or a verified source ZIP.</li>
+            <li>No WSL yet? In an administrator PowerShell, run the command below and restart if asked.
+              <div class="tone-code-block copy-block">
+                <code id="qs-wsl">wsl --install --no-distribution</code>
+                <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#qs-wsl" aria-label="Copy WSL command" hidden>Copy</button>
+              </div>
+            </li>
+            <li>Double-click <code>Harbor.cmd</code> (not as administrator). Choose <b>Prepare dedicated environment</b> (准备专用环境): it downloads a pinned Ubuntu 24.04 WSL image (about 340 MB), registers <code>AgentHarbor-Lab</code> and installs Docker inside it.</li>
+            <li>Choose <b>Download or complete offline bundle</b> (下载或补齐离线包) into an empty folder outside the project. About 1.76 GB.</li>
+            <li>Choose <b>New connected workspace</b> (新建联网工作区), enter your proxy, tick <b>Allow wake this time</b> (允许本次唤醒), then <b>Confirm network check and start</b> (确认联网检查并启动).</li>
+            <li>Click <b>Open desktop</b> (打开桌面). When done, use <b>Stop and keep</b> (停机并保留).</li>
+          </ol>
+          <p class="note">The network check queries your public IP through the proxy and confirms a direct connection is blocked. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.md">Full Windows guide</a> (Chinese).</p>
+        </div>
+
+        <div class="tone-tabs-panel qs-panel" id="qs-ubuntu-panel" role="tabpanel" aria-labelledby="qs-ubuntu" tabindex="0">
+          <h3 class="qs-title">Ubuntu server</h3>
+          <p class="qs-status"><span class="tone-badge">Most tested</span> Dedicated Ubuntu 24.04 x86_64 host, for an always-on workspace you reach from other devices.</p>
+          <p><b>You need</b> Python 3, Git, curl, Docker Engine with the Compose plugin and OpenSSH, at least 10 GiB free plus room for images. Tailscale is optional.</p>
+          <ol class="qs-steps">
+            <li>Install as the host administrator. The installer prompts for your proxy, DNS and timezone; the key is not echoed.
+              <div class="tone-code-block copy-block">
+                <pre id="qs-ubuntu-install">git clone https://github.com/Zephyr596/agent-harbor.git
+cd agent-harbor
+./harbor doctor --static
+sudo -v
+./harbor doctor
+./harbor install</pre>
+                <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#qs-ubuntu-install" aria-label="Copy install commands" hidden>Copy</button>
+              </div>
+            </li>
+            <li>Once the desktop has initialized, run <code>./harbor doctor --local</code>, then <code>./harbor app install-chrome</code>.</li>
+            <li>The desktop listens only on <code>127.0.0.1:3001</code>. Reach it through an SSH tunnel (<code>ssh -N -L 127.0.0.1:3001:127.0.0.1:3001 you@host</code>, then <code>https://localhost:3001/</code>) or a private Tailscale Serve route. Never publish the port or use Funnel.</li>
+            <li>Open Chrome from the Harbor sidebar and sign in yourself.</li>
+          </ol>
+          <p class="note">Registries unreachable? There is an offline image install. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/INSTALL.md">Full Ubuntu guide</a> (Chinese).</p>
+        </div>
       </div>
-      <a class="tone-btn tone-focus" data-variant="primary" href="https://github.com/Zephyr596/agent-harbor">Source and build instructions</a>
-      <p class="note">You need your own Shadowsocks-2022 server (IPv4 / TCP); other egress backends are on the roadmap. The Mac build is verified for DMG mount, workspace creation and desktop reconnect. The DMG is built locally and is not signed or notarized yet. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.md#mac-本机入口">Build steps</a>.</p>
+
       <details class="tone-accordion-item detail-block">
-        <summary class="tone-accordion-trigger tone-focus">System requirements and resource use</summary>
+        <summary class="tone-accordion-trigger tone-focus">Resource use</summary>
         <div class="tone-accordion-panel">
-          <p>Mac: macOS 14+, ARM64 Python 3.10+, Homebrew; plan for about 18 GiB on first install. Windows: Windows 10 22H2 or 11, 64-bit Python 3.10+ with Tk; about 20 GiB. Ubuntu: Docker Engine and Compose. No Docker Desktop is needed on Mac or Windows.</p>
-          <p>Early measurements: the three containers use about 360 MiB with the desktop idle on Ubuntu. Inside the Apple Silicon guest, about 1.1 GiB is in use with a video connection and both Chrome and Claude windows open, excluding VM overhead. These are short samples, not a budget. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/validation/RESOURCES.md">Method and raw numbers</a>.</p>
-          <div class="tone-code-block copy-block">
-            <code id="clone-cmd">git clone https://github.com/Zephyr596/agent-harbor.git</code>
-            <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#clone-cmd" aria-label="Copy git command" hidden>Copy</button>
-          </div>
+          <p>Early measurements: the three containers use about 360 MiB with the desktop idle on Ubuntu. Inside the Apple Silicon guest, about 1.1 GiB is in use with a video connection and both Chrome and Claude windows open, excluding VM overhead. These are short samples, not a budget. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/validation/RESOURCES.en.md">Method and raw numbers</a>.</p>
         </div>
       </details>
-      <p class="note">Use test accounts on Mac and Windows for now. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ACCEPTANCE.md">Validation status</a>.</p>
+      <p class="note">Prefer to delegate? <a href="#agent">Let an agent install it</a>. Per-platform validation status is in the <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ACCEPTANCE.md">acceptance guide</a> (Chinese).</p>
     </div>
   </div>
 </section>
 
-<section id="agent" class="tint">
-  <div class="wrap row">
-    <h2>Let an agent install it</h2>
-    <div>
-      <p class="intro">The docs are written so an agent with no prior context can install, diagnose and recover a workspace. Paste this into Claude Code, Codex or a similar agent. It runs a read-only check and estimates the download first, then asks before each change.</p>
-      <button class="tone-btn tone-focus" data-variant="primary" type="button" data-copy="#agent-prompt" aria-label="Copy agent install prompt" hidden>Copy prompt</button>
-      <details class="tone-accordion-item detail-block">
-        <summary class="tone-accordion-trigger tone-focus">Preview the full prompt</summary>
-        <div class="tone-code-block copy-block prompt">
-          <pre id="agent-prompt">Follow AGENT-USE.md in https://github.com/Zephyr596/agent-harbor to install it on this machine. Start with the read-only preflight from trusted source. If I have no offline bundle path, use the recommended folder and download size from the preflight and ask me whether to start, letting me change the folder. After I confirm, fetch and verify the files and guide me to the launcher. Tell me only the current step and the next one. Ask separately before downloading, creating or waking the dedicated environment, deploying, and running public network probes. I will enter keys and sign in myself in the window. Use the dedicated local environment and the independent egress.</pre>
-        </div>
-      </details>
+<section id="limits">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="big">Security model and known limits</h2>
+      <p class="sub">What it enforces, what it refuses to do, and what is not solved yet.</p>
     </div>
-  </div>
-</section>
-
-<section id="compare">
-  <div class="wrap row">
-    <h2>Compared with other approaches</h2>
-    <details class="tone-accordion-item detail-block">
-      <summary class="tone-accordion-trigger tone-focus">Cloud desktops, containers, installing on the host and full VMs</summary>
+    <div class="split">
+      <div class="box" id="rules">
+        <h3>Enforced</h3>
+        <table class="tone-table rules" aria-label="Workspace network and privilege rules">
+          <tbody>
+            <tr><td>App traffic</td><td><span class="ok">Allowed only</span> to the configured proxy (IPv4 / TCP)</td></tr>
+            <tr><td>DNS</td><td><span class="ok">Tunneled</span> through the proxy, no local fallback</td></tr>
+            <tr><td>IPv6, direct DNS</td><td><span class="ok">Denied</span></td></tr>
+            <tr><td>Proxy failure</td><td><span class="ok">Blocked</span>, never falls back to the host connection</td></tr>
+            <tr><td>Desktop port</td><td><span class="ok">Published only</span> on <code>127.0.0.1</code></td></tr>
+            <tr><td>Desktop sudo</td><td><span class="ok">Disabled</span>; processes run with <code>NoNewPrivs</code></td></tr>
+            <tr><td>Containers</td><td><span class="ok">No</span> privileged mode, <code>SYS_ADMIN</code>, host networking or Docker socket</td></tr>
+            <tr><td>Chrome / Electron sandbox</td><td><span class="no">Unresolved</span> runs with <code>--no-sandbox</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box">
+        <h3>Not doing</h3>
+        <ul class="plain">
+          <li>No accounts, models or proxy service for sale, and no identity verification on your behalf.</li>
+          <li>No copying of host browser data, host Claude login or SSH keys; no reading email codes.</li>
+          <li>No telemetry. Diagnostics are generated only when you copy them, with IPs, paths, identities and credentials removed.</li>
+        </ul>
+        <h3>Known limits</h3>
+        <ul class="plain">
+          <li>Egress supports only Shadowsocks-2022 / IPv4 TCP; public UDP and IPv6 are limited.</li>
+          <li>Chrome and Electron run with <code>--no-sandbox</code>. One workspace is for one person, not multi-tenant isolation.</li>
+          <li>Tasks do not continue while the host sleeps or is shut down.</li>
+          <li>Claude Desktop keyring persistence across full host reboots is not solved yet.</li>
+          <li>Mac and Windows have not completed hardware validation; the full install has not been replayed on a second clean host.</li>
+        </ul>
+      </div>
+    </div>
+    <details class="tone-accordion-item detail-block" id="compare">
+      <summary class="tone-accordion-trigger tone-focus">Compared with cloud desktops, containers, installing on the host and full VMs</summary>
       <div class="tone-accordion-panel">
         <div class="tone-table-wrap table-scroll tone-focus" tabindex="0" role="region" aria-label="Workspace approach comparison">
           <table class="tone-table compare">
@@ -246,7 +382,7 @@
               <tr><th scope="row">Accounts and data</th><td>Stored by the provider</td><td>Separate, often shares host mounts</td><td>Mixed with your own</td><td>Isolated</td><td class="us">Isolated</td></tr>
               <tr><th scope="row">GUI and sign-in</th><td>Through a remote viewer</td><td>Usually terminal only</td><td>Host browser</td><td>Full</td><td class="us">Full desktop with its own Chrome</td></tr>
               <tr><th scope="row">If the proxy drops</th><td>Up to the provider</td><td>Usually falls back to direct</td><td>Often falls back to direct</td><td>Depends on setup</td><td class="us">Blocked</td></tr>
-              <tr><th scope="row">Cost</th><td>Monthly fee</td><td>Low</td><td>Low</td><td>Higher</td><td class="us">Low; <a href="https://github.com/Zephyr596/agent-harbor/blob/main/validation/RESOURCES.md">early measurements</a></td></tr>
+              <tr><th scope="row">Cost</th><td>Monthly fee</td><td>Low</td><td>Low</td><td>Higher</td><td class="us">Low; <a href="https://github.com/Zephyr596/agent-harbor/blob/main/validation/RESOURCES.en.md">early measurements</a></td></tr>
             </tbody>
           </table>
         </div>
@@ -256,54 +392,9 @@
   </div>
 </section>
 
-<section id="limits" class="tint">
-  <div class="wrap row">
-    <h2>Non-goals and known limits</h2>
-    <div class="two">
-      <div>
-        <h3>Not doing</h3>
-        <ul class="plain">
-          <li>No accounts, models or proxy service for sale, and no identity verification on your behalf.</li>
-          <li>No copying of host browser data, host Claude login or SSH keys; no reading email codes.</li>
-          <li>No telemetry. Diagnostics are generated only when you copy them, with IPs, paths, identities and credentials removed.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Limits</h3>
-        <ul class="plain">
-          <li>Egress supports only Shadowsocks-2022 / IPv4 TCP; public UDP and IPv6 are limited.</li>
-          <li>Chrome and Electron run with <code>--no-sandbox</code>. One workspace is for one person; this is not multi-tenant isolation.</li>
-          <li>Tasks do not continue while the host sleeps or is shut down.</li>
-          <li>Claude Desktop keyring persistence across full host reboots is not solved yet.</li>
-          <li>Mac and Windows have not completed hardware validation; the full install has not been replayed on a second clean host.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="docs">
-  <div class="wrap row">
-    <h2>Docs</h2>
-    <div>
-      <p class="intro">Most design docs are in Chinese for now; English translations are in progress.</p>
-      <ul class="doclist">
-        <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/PRODUCT.md">Product definition</a> Who it is for and what it does not do</li>
-        <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ARCHITECTURE.md">Architecture rules</a> Constraints every change must meet</li>
-        <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ROADMAP.md">Roadmap</a> What comes next and in what order</li>
-        <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ACCEPTANCE.md">Acceptance guide</a> Per-platform validation checklist</li>
-        <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/AGENT-USE.md">Agent instructions</a> How agents operate it safely</li>
-        <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/SECURITY.md">Security boundaries</a> Access and credentials</li>
-        <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/TROUBLESHOOTING.md">Troubleshooting</a> Interruptions, diagnostics and recovery</li>
-        <li><a href="https://github.com/Zephyr596/agent-harbor/issues">Issues</a> Bug reports and feedback</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section id="faq" class="tint">
-  <div class="wrap row">
-    <h2>FAQ</h2>
+<section id="faq">
+  <div class="wrap faq">
+    <h2 class="big">FAQ</h2>
     <div class="tone-accordion faq-list">
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">Why not just a Docker container or dev container?</summary>
@@ -327,19 +418,39 @@
       </details>
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">What do I need on Mac and Windows?</summary>
-        <div class="tone-accordion-panel"><p>Mac targets Apple Silicon and runs in a dedicated Colima guest. Windows targets x64 with WSL 2 and a dedicated distribution. Neither needs Docker Desktop. See <a href="#install">requirements</a>.</p></div>
+        <div class="tone-accordion-panel"><p>Mac targets Apple Silicon and runs in a dedicated Colima guest. Windows targets x64 with WSL 2 and a dedicated distribution. Neither needs Docker Desktop. See the <a href="#install">quick start</a>.</p></div>
       </details>
     </div>
   </div>
 </section>
 
+<section id="docs">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 class="big">Docs</h2>
+      <p class="sub">Core docs are in English. Guides marked (Chinese) are not translated yet.</p>
+    </div>
+    <ul class="doclist">
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/PRODUCT.en.md">Product definition</a> Who it is for and what it does not do</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ARCHITECTURE.en.md">Architecture rules</a> Constraints every change must meet</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ROADMAP.en.md">Roadmap</a> What comes next and in what order</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/SECURITY.en.md">Security boundaries</a> Access and credentials</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/AGENT-USE.en.md">Agent instructions</a> How agents operate it safely</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ACCEPTANCE.md">Acceptance guide</a> Per-platform validation checklist (Chinese)</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/TROUBLESHOOTING.md">Troubleshooting</a> Interruptions, diagnostics and recovery (Chinese)</li>
+      <li><a href="https://github.com/Zephyr596/agent-harbor/issues">Issues</a> Bug reports and feedback</li>
+    </ul>
+  </div>
+</section>
+
 <section class="closing" aria-labelledby="closing-title">
   <div class="wrap">
-    <h2 id="closing-title">Open your first workspace</h2>
-    <div class="actions">
-      <a class="tone-btn tone-focus" data-variant="primary" data-size="lg" href="#install">Choose a platform</a>
-      <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="#agent">Let an agent install it</a>
-    </div>
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect class="logo-ink" x="13" y="8" width="9" height="40" rx="2"/><rect class="logo-ink" x="42" y="8" width="9" height="40" rx="2"/><rect class="logo-brand" x="22" y="24" width="20" height="7"/><path class="logo-wave" d="M8 56q6-5 12 0t12 0t12 0t12 0" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
+    <h2 class="big" id="closing-title">Open your first workspace</h2>
+    <p class="actions">
+      <a class="tone-btn tone-focus" data-variant="primary" data-size="lg" href="#install">Get started</a>
+      <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="https://github.com/Zephyr596/agent-harbor">View on GitHub</a>
+    </p>
   </div>
 </section>
 
@@ -347,7 +458,10 @@
 
 <footer class="foot">
   <div class="wrap">
-    <a class="tone-focus" href="https://github.com/Zephyr596/agent-harbor">Source on GitHub</a>
+    <div class="foot-in">
+      <a class="brand tone-focus" href="#main"><svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><rect class="logo-ink" x="13" y="8" width="9" height="40" rx="2"/><rect class="logo-ink" x="42" y="8" width="9" height="40" rx="2"/><rect class="logo-brand" x="22" y="24" width="20" height="7"/><path class="logo-wave" d="M8 56q6-5 12 0t12 0t12 0t12 0" fill="none" stroke-width="4" stroke-linecap="round"/></svg>Agent Harbor</a>
+      <a class="tone-focus" href="https://github.com/Zephyr596/agent-harbor">Source on GitHub</a>
+    </div>
     <p>Original code and docs are <a href="https://github.com/Zephyr596/agent-harbor/blob/main/LICENSE">MIT</a> licensed; third-party components keep their own licenses, see <a href="https://github.com/Zephyr596/agent-harbor/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>. Built on LinuxServer Webtop, Selkies, PRoot Apps and sing-box. Claude is a trademark of Anthropic; this project is not affiliated with Anthropic.</p>
   </div>
 </footer>

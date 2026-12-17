@@ -1,5 +1,7 @@
 # Agent Harbor 产品定义
 
+[English](PRODUCT.en.md)
+
 > 本文件是 Agent Harbor 的**统一产品定义**，整合了最初的私人规划与后续讨论形成的共识。它回答“为谁、做什么、不做什么、做到什么程度算完成”。不可违背的设计约束见[架构铁律](ARCHITECTURE.md)，实施顺序见[路线图](ROADMAP.md)，如何逐平台验收见[验收指南](ACCEPTANCE.md)。四者冲突时，以架构铁律为准，再修订本文件。
 
 ## 一句话定位

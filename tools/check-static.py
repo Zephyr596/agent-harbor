@@ -1,9 +1,28 @@
 #!/usr/bin/env python3
-"""Parse repository Python/JSON and check local documentation links, without services."""
+"""Parse repository Python/JSON, check local documentation links and translation freshness, without services."""
 import ast
+import hashlib
 import json
 import re
 from pathlib import Path
+
+TRANSLATION_SOURCE = re.compile(r'source SHA-256 `([0-9a-f]{16})`')
+
+
+def check_translation(root, name):
+    """An English translation X.en.md records the SHA-256 prefix of X.md it was made from."""
+    match = TRANSLATION_SOURCE.search((root / name).read_text())
+    if not match:
+        raise SystemExit('Translation lacks a source SHA-256 header: ' + name)
+    source = name[:-len('.en.md')] + '.md'
+    if not (root / source).is_file():
+        raise SystemExit('Translation source missing for ' + name + ': ' + source)
+    current = hashlib.sha256((root / source).read_bytes()).hexdigest()[:16]
+    if match.group(1) != current:
+        raise SystemExit(
+            'Translation out of date: ' + name + ' was made from a different ' + source
+            + '. Update the translation, then set its source SHA-256 to ' + current
+        )
 
 
 def main():
@@ -21,7 +40,9 @@ def main():
                     target = path.parent / ref.split('#', 1)[0]
                     if not target.exists():
                         raise SystemExit('Broken link in ' + name + ': ' + ref)
-    print('Python/JSON syntax and local Markdown targets passed')
+            if name.endswith('.en.md'):
+                check_translation(root, name)
+    print('Python/JSON syntax, local Markdown targets and translation sources passed')
 
 
 if __name__ == '__main__':
