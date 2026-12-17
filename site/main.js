@@ -161,3 +161,18 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
     }, 2000);
   });
 });
+
+// Hero demo: autoplay only when motion is welcome, and only while it is on screen.
+const demo = document.querySelector('[data-demo]');
+if (demo) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    demo.controls = true;
+  } else if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) demo.play().catch(() => { demo.controls = true; });
+      else demo.pause();
+    }, { threshold: 0.25 }).observe(demo);
+  } else {
+    demo.play().catch(() => { demo.controls = true; });
+  }
+}
