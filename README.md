@@ -10,7 +10,7 @@
 
 No accounts, subscriptions or proxy service are provided.
 
-[Website](https://zephyr596.github.io/agent-harbor/) · [中文](README.zh-CN.md) · [Product definition](docs/PRODUCT.en.md) · [Acceptance guide](docs/ACCEPTANCE.md) · [Installation](docs/INSTALL.md) · [Agent-assisted install](AGENT-USE.en.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security](docs/SECURITY.en.md)
+[Website](https://harbor.stillmatrix.com/) · [中文](README.zh-CN.md) · [Product definition](docs/PRODUCT.en.md) · [Acceptance guide](docs/ACCEPTANCE.md) · [Installation](docs/INSTALL.md) · [Agent-assisted install](AGENT-USE.en.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security](docs/SECURITY.en.md)
 
 The product definition, architecture rules, roadmap, security notes, agent instructions and resource baseline are in English. Other documents, including the detailed platform guides, are in Chinese for now.
 
@@ -57,19 +57,15 @@ Open the Selkies sidebar and expand **Harbor** to open Claude, the browser and a
 
 Harbor is collapsed by default and the browser remembers its state. Closing the Selkies sidebar hides Harbor too; no floating button is left on the desktop.
 
-The screenshots below are clean demos using the project panel and the pinned Selkies styles; the wallpaper and app state are demo data with no real accounts or sessions. See [desktop controls](docs/DESKTOP-CONTROLS.md).
+The screenshots below are frames from the real demo recording, made with a test account and a public example page. See [desktop controls](docs/DESKTOP-CONTROLS.md).
 
-**Sidebar entry**: Harbor sits at the top of the native settings list and expands like the others.
+**Harbor actions**: at the top of the native Selkies settings list, with app launchers, workspaces and the activity log in one place.
 
-![Harbor entry in the Selkies sidebar](docs/images/harbor-sidebar-collapsed.png)
-
-**Expanded**: app launchers, workspaces, updates and logs in one place.
-
-![Harbor expanded with Claude, browser, terminal and workspace buttons](docs/images/harbor-sidebar-expanded.png)
+![Harbor actions expanded in the Selkies sidebar, with Open Claude, Open Chrome, Terminal and workspace buttons beside the workspace Chrome](docs/images/harbor-sidebar-expanded.png)
 
 **Sidebar closed**: Harbor hides with the sidebar; only the native Selkies handle remains.
 
-![Demo desktop with the sidebar closed and no extra Harbor button](docs/images/harbor-sidebar-hidden.png)
+![Workspace Chrome with the Selkies sidebar closed and no extra Harbor button](docs/images/harbor-sidebar-hidden.png)
 
 ## What works today
 
@@ -142,7 +138,7 @@ Defaults are `SANDBOX_TZ=Etc/UTC` and `DNS_UPSTREAM_IP=1.1.1.1`. DNS queries tra
 - `server/`, `examples/`: server protocol reference and optional presets.
 - `validation/`, `CURRENT-ENVIRONMENT.md`: what was actually validated and the original instance's versions.
 - `docs/`: reproduction steps, related projects and roadmap.
-- `site/`: the static project website (English at `/`, Chinese at `/zh/`), published to GitHub Pages by `.github/workflows/pages.yml` on every change to `main`.
+- `site/`: the static project website (English at `/`, Chinese at `/zh/`), deployed to Cloudflare Workers at https://harbor.stillmatrix.com/ by `.github/workflows/pages.yml` on every change to `main` (config in `wrangler.jsonc`). GitHub Pages only redirects old github.io links.
 
 The repository contains no real proxy keys, browser cookies, Claude sign-in state, SSH private keys or Tailscale node identity. Never upload a runtime `.env`, `config/sing-box.json` or `webtop-data/`.
 

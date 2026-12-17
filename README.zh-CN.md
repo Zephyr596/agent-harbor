@@ -10,7 +10,7 @@
 
 不提供账号、订阅或代理服务。
 
-[项目主页](https://zephyr596.github.io/agent-harbor/zh/) · [产品定义](docs/PRODUCT.md) · [验收指南](docs/ACCEPTANCE.md) · [English](README.md) · [安装指南](docs/INSTALL.md) · [让 Agent 协助安装](AGENT-USE.md) · [常见问题](docs/TROUBLESHOOTING.md) · [安全边界](docs/SECURITY.md)
+[项目主页](https://harbor.stillmatrix.com/zh/) · [产品定义](docs/PRODUCT.md) · [验收指南](docs/ACCEPTANCE.md) · [English](README.md) · [安装指南](docs/INSTALL.md) · [让 Agent 协助安装](AGENT-USE.md) · [常见问题](docs/TROUBLESHOOTING.md) · [安全边界](docs/SECURITY.md)
 
 ## 首次使用
 
@@ -44,19 +44,15 @@
 
 Harbor 默认折叠，浏览器会记住展开状态。关闭 Selkies 侧边栏后，Harbor 一起隐藏，桌面不保留额外悬浮按钮。
 
-以下为干净演示画面，使用项目面板与固定版本 Selkies 样式；桌面背景及应用状态为演示数据，不包含真实账号或会话。具体接入与使用步骤见 [常用操作面板](docs/DESKTOP-CONTROLS.md)。
+以下截图取自真实演示录屏，使用测试账号和公开示例页面。具体接入与使用步骤见 [常用操作面板](docs/DESKTOP-CONTROLS.md)。
 
-**侧边栏入口**：Harbor 位于原生设置列表顶部，和其他设置一样可展开、收起。
+**Harbor actions**：位于 Selkies 原生设置列表顶部，应用入口、工作区和操作日志集中在这里。
 
-![Selkies 侧边栏中的 Harbor actions 入口](docs/images/harbor-sidebar-collapsed.png)
-
-**展开常用操作**：应用入口、工作区、更新和日志集中在侧边栏内。
-
-![展开 Harbor 后的 Claude、浏览器、终端与工作区按钮](docs/images/harbor-sidebar-expanded.png)
+![Selkies 侧边栏中展开的 Harbor actions，含 Open Claude、Open Chrome、Terminal 和工作区按钮，右侧为工作区 Chrome](docs/images/harbor-sidebar-expanded.png)
 
 **收起侧边栏**：Harbor 随侧边栏隐藏，只保留 Selkies 原生侧边栏把手。
 
-![关闭侧边栏后没有额外 Harbor 悬浮按钮的演示桌面](docs/images/harbor-sidebar-hidden.png)
+![关闭 Selkies 侧边栏后的工作区 Chrome，没有额外的 Harbor 悬浮按钮](docs/images/harbor-sidebar-hidden.png)
 
 ## 已有能力
 
@@ -137,7 +133,7 @@ sudo docker compose config --quiet
 - `server/`、`examples/`：服务端协议参考及可选预设。
 - `validation/`、`CURRENT-ENVIRONMENT.md`：实际验证范围与最初实例的版本记录。
 - `docs/`：复刻步骤、相关项目和逐步工具化路线图。
-- `site/`：项目主页静态页面（英文在 `/`，中文在 `/zh/`），`main` 上有变更时由 `.github/workflows/pages.yml` 发布到 GitHub Pages。
+- `site/`：项目主页静态页面（英文在 `/`，中文在 `/zh/`），`main` 上有变更时由 `.github/workflows/pages.yml` 部署到 Cloudflare Workers（https://harbor.stillmatrix.com/，配置见 `wrangler.jsonc`）。GitHub Pages 只负责把旧的 github.io 链接跳转过去。
 
 仓库不包含真实代理密钥、浏览器 Cookie、Claude 登录态、SSH 私钥或 Tailscale 节点身份。不要上传运行后的 `.env`、`config/sing-box.json` 或 `webtop-data/`。
 
