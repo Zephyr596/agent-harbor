@@ -24,7 +24,7 @@ class ChangeEgress(unittest.TestCase):
         (self.root / '.harbor').mkdir(mode=0o700)
         (self.root / 'config').mkdir()
         (self.root / 'webtop-data/.local/bin').mkdir(parents=True)
-        for name in ('.env.example', 'config/sing-box.template.json', 'checksums.sha256'):
+        for name in ('.env.example', 'config/sing-box.template.json', 'config/sing-box.direct.template.json', 'checksums.sha256'):
             shutil.copyfile(ROOT / name, self.root / name)
         self.env = self.root / '.env'
         self.marker = self.root / '.harbor/install'
@@ -34,7 +34,7 @@ class ChangeEgress(unittest.TestCase):
         self.mock(os, 'getuid', return_value=os.getuid() or 1000)
         self.mock(os, 'getgid', return_value=os.getgid() or 1000)
         self.values = harbor.read_env(self.root / '.env.example') | dict(
-            EGRESS_SERVER_IP='192.0.2.10', SS_PASSWORD='AAAAAAAAAAAAAAAAAAAAAA==',
+            EGRESS_MODE='shadowsocks', EGRESS_SERVER_IP='192.0.2.10', SS_PASSWORD='AAAAAAAAAAAAAAAAAAAAAA==',
             SANDBOX_UID=str(os.getuid()), SANDBOX_GID=str(os.getgid()))
         self.payload = {key: self.values[key] for key in change.FIELDS}
         self.payload.update(EGRESS_SERVER_IP='192.0.2.20', DNS_UPSTREAM_IP='192.0.2.30',

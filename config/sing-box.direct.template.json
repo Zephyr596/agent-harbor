@@ -1,0 +1,53 @@
+{
+  "log": {
+    "level": "info"
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "local-proxy",
+      "listen": "127.0.0.1",
+      "listen_port": 2080
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "egress"
+    }
+  ],
+  "route": {
+    "final": "egress",
+    "rules": [
+      {
+        "inbound": [
+          "local-proxy"
+        ],
+        "port": [
+          53
+        ],
+        "action": "hijack-dns"
+      },
+      {
+        "inbound": [
+          "local-proxy"
+        ],
+        "action": "resolve",
+        "server": "resolver",
+        "strategy": "ipv4_only"
+      }
+    ]
+  },
+  "dns": {
+    "servers": [
+      {
+        "type": "tcp",
+        "tag": "resolver",
+        "server": "REPLACE_DNS_IPV4",
+        "server_port": 53
+      }
+    ],
+    "final": "resolver",
+    "strategy": "ipv4_only"
+  }
+}

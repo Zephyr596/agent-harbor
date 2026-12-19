@@ -3,7 +3,7 @@
 **轻量、独立、持久化的开源 AI 工作空间。** 在自己的电脑上，通过浏览器使用隔离的 AI 工作环境，无需掌握 Docker、Linux 或服务器运维。
 
 - **本机优先**：Mac、Windows 双击启动器即可；服务器部署是进阶选项。
-- **独立网络**：应用只经你自己的代理出网，失败即阻断，不回退直连。
+- **独立网络**：可让桌面所有流量只经你自己的 Shadowsocks-2022 代理出网，代理失败即阻断，不回退直连。也可选直连模式（新安装的默认值）：使用本机网络，但桌面访问不到宿主机、局域网和其他私有网络。需要防代理泄漏时，安装时请选 `shadowsocks`。
 - **完整图形环境**：浏览器里的 Linux 桌面，自带独立 Chrome，可完成邮箱验证与 Agent 登录。
 - **持久化**：关掉网页不停止任务；账号状态、文件和配置都保留。
 - **Agent Native**：没有项目背景的 Agent 也能按公开文档完成部署、诊断与恢复。
@@ -18,7 +18,7 @@
 
 | 设备 | 从哪里开始 | 当前范围 |
 | --- | --- | --- |
-| [Apple Silicon Mac](docs/NATIVE-ARM64.md#mac-本机入口) | 双击 `mac/Harbor.command`，按提示准备依赖、离线包和独立出口 | 本机实验版，专用 Linux 客机内运行桌面；[尚未验收真实登录](validation/APPLE-SILICON.md) |
+| [Apple Silicon Mac](docs/NATIVE-ARM64.md#mac-本机入口) | 双击 `mac/Harbor.command`，按提示准备依赖、离线包，并选择直连或代理出口 | 本机实验版，专用 Linux 客机内运行桌面；[尚未验收真实登录](validation/APPLE-SILICON.md) |
 | [Windows x64](docs/WINDOWS.md) | 双击 `Harbor.cmd`，需带 Tk 的 64 位 Python 3.10+ 与已启用的 WSL 2 | 启动器可[一键准备专用 WSL 环境](docs/WINDOWS.md#准备专用环境)，再新建离线或[联网工作区](docs/WINDOWS.md#联网工作区实验)。未实机验收，请用测试账号 |
 | [Ubuntu 24.04 x86_64](docs/INSTALL.md) | 在独立主机执行 `./harbor doctor` | CPU 新装模板，适合需要常驻或跨设备访问的用户 |
 
@@ -26,11 +26,11 @@
 
 ### 进阶：在独立 Ubuntu 主机部署
 
-1. 准备 Docker Compose、Python 3 和自己的兼容代理。仅使用 SSH 隧道时无需 Tailscale。这条路线中 Mac 是操作端，不是安装目标。
+1. 准备 Docker Compose、Python 3；选择代理出口时还需要自己的兼容代理，直连出口则不需要。安装向导先问出口模式（默认 `direct`，可改为 `shadowsocks`），只有选 `shadowsocks` 时才会问代理地址、端口和密钥。仅使用 SSH 隧道时无需 Tailscale。这条路线中 Mac 是操作端，不是安装目标。
 2. [获取仓库并运行安装向导](docs/INSTALL.md)。在目标主机上执行 `./harbor doctor` 预检，再执行 `./harbor install`。镜像仓库不可达时可选[离线镜像安装](docs/INSTALL.md#离线镜像安装)。只用于新建 CPU 部署，不自动接管旧桌面。
 3. 配置私有访问，在工作空间内[安装并打开 Chrome](docs/INSTALL.md#应用管理)，由用户完成邮箱验证和应用登录。按[文件指南](docs/FILES-NOTIFICATIONS.md)上传测试资料，重新连接确认可见。
 
-出口服务器、DNS 上游与时区由部署参数决定。东京是最初运行实例和一个可选预设，不是方案依赖。首版支持 Shadowsocks-2022 / IPv4 TCP 后端；其他代理类型尚未实现。
+出口模式、出口服务器、DNS 上游与时区由部署参数决定。东京是最初运行实例和一个可选预设，不是方案依赖。目前有两种出口模式：`direct`（直连）和 Shadowsocks-2022 / IPv4 TCP；其他代理类型（WireGuard、SOCKS5、Tailscale exit node）尚未实现。
 
 **状态：实验性复刻基线。** 已有运行实例和隔离启动验证，尚未完成第二台空白机器的全流程重放。Chrome / Electron 的 `--no-sandbox` 仍是已知缺口，不能把它当成完整的浏览器进程沙箱或多租户系统。
 
@@ -59,8 +59,8 @@ Harbor 默认折叠，浏览器会记住展开状态。关闭 Selkies 侧边栏�
 | 范围 | 当前实现 |
 | --- | --- |
 | 桌面 | Webtop / Selkies / i3；用户数据持久化到项目目录 |
-| 出站 | 三个容器共享 firewall namespace；只允许连接配置的代理 IPv4/TCP；拒绝直接 DNS 与 IPv6 出站 |
-| DNS | 配置的 TCP DNS 上游，经同一加密代理访问，无本地直连后备 |
+| 出站 | 三个容器共享 firewall namespace。`shadowsocks`：只允许连接配置的代理 IPv4/TCP。`direct`：只允许新建到公网 IPv4 的 TCP 连接，拒绝私有地址、局域网、Tailscale 和宿主机地址。两种模式都拒绝 UDP、IPv6 和直接 DNS |
+| DNS | 配置的 TCP DNS 上游，是唯一允许访问的 DNS。`shadowsocks` 模式下经同一加密代理访问，无本地直连后备 |
 | 访问 | Ubuntu 仅发布 loopback；Tailscale Serve 持久 HTTPS；Mac launchd 持久 SSH 隧道 |
 | 可复刻性 | 镜像摘要与 PRoot 应用层锁定，干净 HOME 种子，安装和只读验收工具 |
 | 交互 | 动态分辨率、Mac 拼音与候选框、长文本粘贴、Command 编辑与 Control 桌面控制分离 |
@@ -71,7 +71,7 @@ Harbor 默认折叠，浏览器会记住展开状态。关闭 Selkies 侧边栏�
 | 文件 | 内置 Web 文件管理器；默认 `/config/projects`，进入子目录后上传/下载 |
 | 通知 | 页面在线时将 Linux 桌面通知转为浏览器通知；用户按站点开启 |
 
-Tailscale 是进入桌面的管理通道，公网出站走所配置的代理；两条路径分开配置。首版不提供图形安装器，也没有自动根据出口切换时区、通用代理订阅管理或完整 VM 隔离。
+Tailscale 是进入桌面的管理通道，公网出站走所配置的出口模式；两条路径分开配置。首版不提供图形安装器，也没有自动根据出口切换时区、通用代理订阅管理或完整 VM 隔离。
 
 文件上传入口和浏览器通知的使用方法、连接要求及验证范围见 [文件与通知](docs/FILES-NOTIFICATIONS.md)。开发工具、PRoot 两层路径及可选 GPU 配置见 [开发工具与 GPU](docs/DEVTOOLS-GPU.md)。
 
@@ -108,7 +108,7 @@ sudo docker exec -u abc -i sandbox-webtop /bin/bash -s < tools/install-secret-se
 
 ## 手动配置（进阶，替代安装向导）
 
-目标平台：Ubuntu 24.04 / x86_64；Mac 为已验证的操作端。需要 Docker Compose、Python 3 和自己的兼容代理服务器。使用 Serve 时另需 Tailscale。
+目标平台：Ubuntu 24.04 / x86_64；Mac 为已验证的操作端。需要 Docker Compose、Python 3；`shadowsocks` 出口另需自己的兼容代理服务器。使用 Serve 时另需 Tailscale。
 
 ```bash
 git clone https://github.com/Zephyr596/agent-harbor.git
@@ -116,14 +116,14 @@ cd agent-harbor
 python3 tools/verify.py --static
 cp .env.example .env
 chmod 600 .env
-# 编辑 .env：代理地址/密钥、DNS、时区、UID/GID。
+# 编辑 .env：出口模式（shadowsocks 时还有代理地址/密钥）、DNS、时区、UID/GID。
 python3 tools/prepare.py
 sudo docker compose config --quiet
 ```
 
 以上只准备配置；启动、Tailscale Serve、Mac 隧道和应用安装步骤见 [复刻指南](docs/REPRODUCE.md)。不要直接启动 `reference/` 下的历史 Compose。
 
-默认 `SANDBOX_TZ=Etc/UTC`、`DNS_UPSTREAM_IP=1.1.1.1`。DNS 查询经代理传输；解析器地理位置需按部署需求独立确认。需要 AWS 东京设置时，可手动合并 [可选预设](examples/aws-tokyo.env.example)，不要把 AWS link-local DNS 用于普通 VPS。
+默认 `SANDBOX_TZ=Etc/UTC`、`DNS_UPSTREAM_IP=1.1.1.1`。`shadowsocks` 模式下 DNS 查询经代理传输；解析器地理位置需按部署需求独立确认。需要 AWS 东京设置时，可手动合并 [可选预设](examples/aws-tokyo.env.example)，不要把 AWS link-local DNS 用于普通 VPS。
 
 ## 仓库结构
 

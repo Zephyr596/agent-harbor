@@ -22,6 +22,15 @@ IPV4 = '''-P OUTPUT DROP
 '''
 IPV6 = '-P OUTPUT DROP\n'
 ENV = {'EGRESS_SERVER_IP': '192.0.2.10', 'EGRESS_SERVER_PORT': '28443'}
+PRIVATE = ['0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12',
+           '192.0.0.0/24', '192.168.0.0/16', '198.18.0.0/15', '224.0.0.0/4', '240.0.0.0/4']
+DIRECT_IPV4 = '\n'.join(
+    ['-P OUTPUT DROP', '-A OUTPUT -d 192.0.2.53/32 -p tcp -m tcp --dport 53 -j ACCEPT']
+    + IPV4.splitlines()[1:-1]
+    + [f'-A OUTPUT -d {network} -j REJECT --reject-with icmp-port-unreachable' for network in PRIVATE]
+    + ['-A OUTPUT -p tcp -j ACCEPT']) + '\n'
+DIRECT_ENV = {'EGRESS_MODE': 'direct', 'EGRESS_SERVER_IP': '', 'EGRESS_SERVER_PORT': '28443',
+              'DNS_UPSTREAM_IP': '192.0.2.53', 'DNS_UPSTREAM_PORT': '53'}
 
 
 class FirewallPolicy(unittest.TestCase):
@@ -43,6 +52,34 @@ class FirewallPolicy(unittest.TestCase):
                 self.assertFalse(verify.firewall_matches(ROOT, ENV, '\n'.join(rules), IPV6))
         self.assertFalse(verify.firewall_matches(ROOT, ENV, IPV4, IPV6 + '-A OUTPUT -j ACCEPT\n'))
 
+    def test_direct_mode_rules(self):
+        self.assertTrue(verify.firewall_matches(ROOT, DIRECT_ENV, DIRECT_IPV4, IPV6))
+        self.assertFalse(verify.firewall_matches(ROOT, DIRECT_ENV, IPV4, IPV6))
+        self.assertFalse(verify.firewall_matches(ROOT, ENV, DIRECT_IPV4, IPV6))
+        self.assertFalse(verify.firewall_matches(ROOT, DIRECT_ENV, DIRECT_IPV4, IPV6 + '-A OUTPUT -j ACCEPT\n'))
+        self.assertFalse(verify.firewall_matches(ROOT, DIRECT_ENV | {'EGRESS_MODE': 'other'}, DIRECT_IPV4, IPV6))
+        lines = DIRECT_IPV4.splitlines()
+        for rules in [lines[:index] for index in range(len(lines))] + [
+                [line for line in lines if '100.64.0.0/10' not in line],
+                [line for line in lines if '192.168.0.0/16' not in line],
+                lines + ['-A OUTPUT -p udp -j ACCEPT'],
+                [line.replace('-p tcp -j ACCEPT', '-j ACCEPT') for line in lines],
+                [line.replace('192.0.2.53', '192.0.2.54') for line in lines],
+                lines[:1] + lines[2:5] + lines[1:2] + lines[5:]]:
+            with self.subTest(rules=rules):
+                self.assertFalse(verify.firewall_matches(ROOT, DIRECT_ENV, '\n'.join(rules), IPV6))
+
+    def test_firewall_scripts_share_private_ranges(self):
+        for name in ('start.sh', 'check.sh'):
+            text = (ROOT / 'firewall' / name).read_text()
+            listed = text.split('for network in ', 1)[1].split('; do', 1)[0].replace('\\\n', ' ').split()
+            self.assertEqual(listed, PRIVATE, name)
+
+    def test_required_checks_follow_egress_mode(self):
+        self.assertEqual(verify.egress_required({}), ['proxy_returns_public_ipv4', 'direct_public_blocked', 'direct_drop_observed'])
+        self.assertEqual(verify.egress_required({'EGRESS_MODE': 'direct', 'EXPECTED_EGRESS_IP': '192.0.2.9'}),
+                         ['proxy_returns_public_ipv4', 'private_networks_rejected', 'expected_public_egress'])
+
 
 class LocalDiagnostics(unittest.TestCase):
     def setUp(self):
@@ -51,10 +88,12 @@ class LocalDiagnostics(unittest.TestCase):
         self.root = Path(temp.name).resolve()
         (self.root / 'config').mkdir()
         (self.root / 'firewall').symlink_to(ROOT / 'firewall')
-        (self.root / 'config/sing-box.template.json').write_bytes((ROOT / 'config/sing-box.template.json').read_bytes())
+        for name in ('sing-box.template.json', 'sing-box.direct.template.json'):
+            (self.root / 'config' / name).write_bytes((ROOT / 'config' / name).read_bytes())
         target = self.root / '.env'
-        target.write_text((ROOT / '.env.example').read_text().replace('REPLACE_PROXY_IPV4', ENV['EGRESS_SERVER_IP'])
-                          .replace('REPLACE_WITH_16_BYTE_BASE64_KEY', 'AAAAAAAAAAAAAAAAAAAAAA=='))
+        target.write_text((ROOT / '.env.example').read_text().replace('EGRESS_MODE=direct', 'EGRESS_MODE=shadowsocks')
+                          .replace('EGRESS_SERVER_IP=\n', 'EGRESS_SERVER_IP=' + ENV['EGRESS_SERVER_IP'] + '\n')
+                          .replace('SS_PASSWORD=\n', 'SS_PASSWORD=AAAAAAAAAAAAAAAAAAAAAA==\n'))
         target.chmod(0o600)
         self.env = verify.read_env(target)
         proxy = self.root / 'config/sing-box.json'
@@ -224,6 +263,22 @@ class LocalDiagnostics(unittest.TestCase):
         self.assertFalse(checks['proxy_returns_public_ipv4'])
         self.assertFalse(checks['expected_public_egress'])
         self.assertFalse(checks['direct_public_blocked'])
+
+    def test_direct_mode_probes_private_rejection_not_public_block(self):
+        for outcome, expected in [('rejected', True), ('reachable', False), ('other', False)]:
+            calls = []
+
+            def response(*args, **kwargs):
+                calls.append(args)
+                self.assertEqual(args[:4], ('exec', '-u', 'abc', 'sandbox-webtop'))
+                return '192.0.2.10' if 'curl' in args else outcome
+
+            checks = {}
+            verify.network_checks(checks, {'EGRESS_MODE': 'direct'}, response)
+            self.assertEqual(checks['private_networks_rejected'], expected)
+            self.assertNotIn('direct_public_blocked', checks)
+            self.assertIn('10.255.255.1', calls[1][-1])
+            self.assertFalse(any('iptables' in call for call in calls))
 
     def test_direct_block_requires_timeout_and_new_output_drops(self):
         for outcome, count, expected in [('timeout', 5, True), ('timeout', 4, False), ('timeout', 0, False),

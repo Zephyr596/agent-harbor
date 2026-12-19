@@ -6,8 +6,11 @@ services:
       args:
         BASE_IMAGE: ${FIREWALL_BASE_IMAGE:?Set FIREWALL_BASE_IMAGE in .env}
     environment:
-      EGRESS_SERVER_IP: ${EGRESS_SERVER_IP:?Set EGRESS_SERVER_IP in .env}
+      EGRESS_MODE: ${EGRESS_MODE:-shadowsocks}
+      EGRESS_SERVER_IP: ${EGRESS_SERVER_IP:-}
       EGRESS_SERVER_PORT: ${EGRESS_SERVER_PORT:-28443}
+      DNS_UPSTREAM_IP: ${DNS_UPSTREAM_IP:?Set DNS_UPSTREAM_IP in .env}
+      DNS_UPSTREAM_PORT: ${DNS_UPSTREAM_PORT:-53}
     container_name: sandbox-firewall
     cap_drop:
     - ALL

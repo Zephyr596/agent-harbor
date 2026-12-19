@@ -39,7 +39,7 @@ py -3 -IBS tools/probe_host.py --local
 
    Windows：`py -3 -B tools/windows_workspace.py download --folder "C:\path\to\bundle" --confirm`
 
-2. Mac 按下方「Apple Silicon 本机试验」诊断，然后打开 `mac/Harbor.command`。获准创建和部署后，请用户在安装窗口选择已核验的目录，并自行输入代理参数。Windows 打开 `Harbor.cmd`，经确认准备 `AgentHarbor-Lab`，再经单独确认在启动器中选择「New connected workspace」并使用同一个离线包。启动器的新建联网流程会检查公网出口，使用前另行说明并取得该项授权。
+2. Mac 按下方「Apple Silicon 本机试验」诊断，然后打开 `mac/Harbor.command`。获准创建和部署后，请用户在安装窗口选择已核验的目录，并自行选择出口模式、输入代理参数（如选代理）。Windows 打开 `Harbor.cmd`，经确认准备 `AgentHarbor-Lab`，再经单独确认在启动器中选择「New connected workspace」并使用同一个离线包。启动器的新建联网流程会检查公网出口，使用前另行说明并取得该项授权。
 3. 根据启动器的状态说明桌面是否已就绪。Mac 的公网出口检查另行确认。只用测试账号，由用户在内部 Chrome 处理提示与登录。遇到失败，简要说清当前步骤和可执行的处理办法。
 
 ## Windows 本机试验
@@ -52,7 +52,7 @@ py -3 -IBS tools/probe_host.py --local
 
 从可信的完整源码包开始。在 Windows x64 上，先执行 `.\Harbor.cmd --check` 核对源码和隐藏窗口，成功后请用户双击 `Harbor.cmd`。此检查不进入 WSL，不代表已安装工作区。失败时先检查 Python 版本、Tk 组件及解压完整性，不重算摘要或改动系统配置。
 
-[联网工作区实验](docs/WINDOWS.md#联网工作区实验)仅由用户在窗口自行操作，需明确同意联网、代理公网查询、直连阻断测试、内部 Chrome 安装或启动以及保留工作区。不要索要或代填密钥，不接受条款、不登录，不把临时检查授权沿用到联网工作区。不要在出口失败时切换到直连。
+[联网工作区实验](docs/WINDOWS.md#联网工作区实验)仅由用户在窗口自行操作，需明确同意联网、代理公网查询、直连阻断测试、内部 Chrome 安装或启动以及保留工作区。不要索要或代填密钥，不接受条款、不登录，不把临时检查授权沿用到联网工作区。不要在出口失败时擅自切换到直连；改用直连出口须由用户自己决定。
 
 [离线工作区](docs/WINDOWS.md#离线工作区)会在 `AgentHarbor-Lab` 内保留桌面文件和设置。新建、重开及停机分别由用户确认，优先请用户在窗口操作；不得把临时预览授权当作保留数据或加载用户启动程序的授权。未确认停机时不要重试、删除目录或清理引擎。此模式不能联网登录。
 
@@ -96,7 +96,7 @@ Mac [从备份创建工作空间](docs/NATIVE-ARM64.md#从备份创建工作空�
 - `./harbor capabilities --json` 离线返回命令、应用操作、安装字段和锁定更新版本。不读取运行配置、不访问 Docker。各子命令可用 `--help` 查询参数。
 - 在仓库根目录执行 `./harbor doctor --static --json`；目标主机再执行 `./harbor doctor --json`。无 `.env` 时只做主机预检，不能据此报告安装成功。
 - `./harbor init --stdin --json` 从标准输入读取单个 JSON 对象，仅写配置；也可在新目录用 `./harbor install --stdin --json` 安装。输入仅来自部署者的受保护通道，不通过命令参数、聊天或日志传递。
-- 所有值为字符串。必需 `EGRESS_SERVER_IP`、`SS_PASSWORD`；可选 `EGRESS_SERVER_PORT`、`DNS_UPSTREAM_IP`、`DNS_UPSTREAM_PORT`、`SANDBOX_TZ`、`EXPECTED_EGRESS_IP`、`SANDBOX_UID`、`SANDBOX_GID`。其余使用 `.env.example` 固定值。不接受 Compose 或镜像覆盖。
+- 所有值为字符串。`EGRESS_MODE` 为 `direct`（默认，`{}` 即可）或 `shadowsocks`；`shadowsocks` 必需 `EGRESS_SERVER_IP`、`SS_PASSWORD`，`direct` 时这两项必须为空或省略。只给代理字段而不给 `EGRESS_MODE` 时按 `shadowsocks` 处理。可选 `EGRESS_SERVER_PORT`、`DNS_UPSTREAM_IP`、`DNS_UPSTREAM_PORT`、`SANDBOX_TZ`、`EXPECTED_EGRESS_IP`、`SANDBOX_UID`、`SANDBOX_GID`。其余使用 `.env.example` 固定值。不接受 Compose 或镜像覆盖。
 - `./harbor status --json` 返回 `services`；`absent` 表示未创建，不表示查询失败。只有收到明确授权才调用 `start` 或 `stop`。安装中断先确认原任务结束、目录和数据无误，再执行 `./harbor install --json`，不带 `--stdin`。
 - 启动后先执行 `./harbor doctor --local --json`，仅检查本地容器、网络隔离和回环服务，不访问 Tailscale 或公网。其通过不代表出口或授权设备可用。
 - `./harbor doctor --runtime --json` 包含外部 IP 查询、直连阻断与私有访问检查，需单独授权。本地或 Serve 检查失败时不发起公网探测。不自动做故障注入或重启。

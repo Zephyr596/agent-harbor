@@ -196,6 +196,26 @@ class Harbor(unittest.TestCase):
             (saved / 'native-data/chrome/sample').write_text('changed')
             self.invoke('restore', paths=[saved, saved.parent / 'rejected'], error='snapshot')
 
+    def test_egress_mode_selection(self):
+        self.invoke('init', {})
+        values = harbor.read_env(self.root / '.env')
+        self.assertEqual((values['EGRESS_MODE'], values['EGRESS_SERVER_IP'], values['SS_PASSWORD']), ('direct', '', ''))
+        (self.root / '.env').unlink()
+        self.invoke('init', CONFIG)
+        self.assertEqual(harbor.read_env(self.root / '.env')['EGRESS_MODE'], 'shadowsocks')
+        (self.root / '.env').unlink()
+        self.invoke('init', {'EGRESS_MODE': 'direct', **CONFIG}, 'configuration')
+        self.invoke('init', {'EGRESS_MODE': 'shadowsocks'}, 'configuration')
+        self.invoke('init', {'EGRESS_MODE': 'socks5'}, 'configuration')
+        self.assertFalse((self.root / '.env').exists())
+
+    def test_env_without_mode_still_validates(self):
+        values = harbor.read_env(self.root / '.env.example') | {'EGRESS_SERVER_IP': '192.0.2.10', 'SS_PASSWORD': SECRET}
+        del values['EGRESS_MODE']
+        self.assertEqual(json.loads(harbor.validate(values))['outbounds'][0]['type'], 'shadowsocks')
+        with self.assertRaises(harbor.Failure):
+            harbor.validate(values | {'UNKNOWN': 'x'})
+
     def test_private_configuration(self):
         self.invoke('init', {**CONFIG, 'SS_PASSWORD': SECRET + '\nCOMPOSE_FILE=x'}, 'format')
         self.invoke('init', {**CONFIG, 'EGRESS_SERVER_PORT': '53'}, 'port')
@@ -371,7 +391,9 @@ class Harbor(unittest.TestCase):
             capabilities = self.invoke('capabilities')
         self.assertEqual(set(capabilities['commands']), set(harbor.COMMANDS))
         self.assertIn('rollback-claude', capabilities['app_actions'])
-        self.assertEqual(capabilities['install']['required'], ['EGRESS_SERVER_IP', 'SS_PASSWORD'])
+        self.assertEqual(capabilities['install']['required'],
+                         {'direct': [], 'shadowsocks': ['EGRESS_MODE', 'EGRESS_SERVER_IP', 'SS_PASSWORD']})
+        self.assertEqual(capabilities['install']['default_egress_mode'], 'direct')
         self.assertFalse((self.root / '.harbor').exists())
         result = subprocess.run([str(self.root / 'harbor'), 'uninstall', '--conf'], capture_output=True)
         self.assertEqual(result.returncode, 2)

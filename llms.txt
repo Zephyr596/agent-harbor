@@ -1,6 +1,6 @@
 # Agent Harbor
 
-> Lightweight, independent, persistent open-source AI workspace used through the browser. Local Mac/Windows first; Ubuntu server is advanced. Bring-your-own proxy, fail-closed egress.
+> Lightweight, independent, persistent open-source AI workspace used through the browser. Local Mac/Windows first; Ubuntu server is advanced. Direct egress by default with private networks blocked; optional bring-your-own Shadowsocks-2022 proxy with fail-closed egress.
 
 ## Product
 - [Product definition](docs/PRODUCT.md): positioning, principles, capabilities and boundaries

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agent Harbor — An isolated, persistent desktop for AI agents on your own machine</title>
-  <meta name="description" content="Agent Harbor runs a persistent Linux desktop on your Mac or Windows machine, opened in a browser tab. Agents get their own Chrome, files and accounts. App traffic leaves only through your proxy and is blocked if it drops. MIT, experimental.">
+  <meta name="description" content="Agent Harbor runs a persistent Linux desktop on your Mac or Windows machine, opened in a browser tab. Agents get their own Chrome, files and accounts, and you step in for logins and 2FA. Optional fail-closed proxy egress. MIT, experimental.">
   <meta property="og:title" content="Agent Harbor">
   <meta property="og:description" content="An isolated, persistent desktop for AI agents on your own machine, in your browser. Fail-closed egress. MIT.">
   <meta property="og:type" content="website">
@@ -50,7 +50,7 @@
   <div class="wrap">
     <p class="eyebrow"><i aria-hidden="true"></i>Open source · MIT · Experimental</p>
     <h1>An isolated desktop for your <em>AI agents</em></h1>
-    <p class="lead">A persistent Linux desktop on your own Mac or Windows machine, opened in a browser tab. Agents get their own Chrome, files and accounts. If your proxy drops, the network is blocked, not bypassed.</p>
+    <p class="lead">A persistent Linux desktop on your own Mac or Windows machine, opened in a browser tab. Agents get their own Chrome, files and accounts, away from yours, and you step in for logins and 2FA.</p>
     <p class="actions">
       <a class="tone-btn tone-focus" data-variant="primary" data-size="lg" href="#install">Get started</a>
       <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="#agent">Let an agent install it</a>
@@ -97,11 +97,11 @@
 
     <article class="scene flip" id="network">
       <div class="scene-copy">
-        <h2 class="big">Proxy down. Network down.</h2>
-        <p class="sub">Apps can reach only the proxy you configure, and DNS goes through the tunnel. If the proxy fails, traffic stops. It never falls back to your own connection.</p>
+        <h2 class="big">Your network stays yours.</h2>
+        <p class="sub">By default the desktop uses your own internet connection, but it cannot reach your LAN, the host or other private addresses. Need a fixed exit IP or region? Route everything through your own Shadowsocks-2022 server instead. If that proxy fails, traffic stops; it never falls back to your own connection.</p>
         <ul class="points">
           <li>Three containers share one firewall namespace</li>
-          <li>IPv6 and direct DNS are denied</li>
+          <li>UDP, IPv6 and direct DNS are denied in both modes</li>
           <li>The desktop listens only on 127.0.0.1</li>
         </ul>
         <a class="more tone-focus" href="#rules">See every rule →</a>
@@ -122,7 +122,7 @@
             </div>
           </div>
         </div>
-        <p class="mock-note">Illustration of the firewall rules. On a real deployment, <code>./harbor doctor --runtime</code> checks them.</p>
+        <p class="mock-note">Illustration of the optional proxy mode. On a real deployment, <code>./harbor doctor --runtime</code> checks the rules for the mode you chose.</p>
       </div>
     </article>
 
@@ -146,7 +146,7 @@
             <span class="fake-btn">Next</span>
           </div>
         </div>
-        <div class="badges"><span>Separate profile</span><span>Pinned version</span><span>Proxy-only network</span></div>
+        <div class="badges"><span>Separate profile</span><span>Pinned version</span><span>No LAN access</span></div>
       </div>
     </article>
 
@@ -243,10 +243,10 @@
   <div class="wrap">
     <div class="section-head">
       <h2 class="big">Quick start</h2>
-      <p class="sub">Pick your platform. Every route needs your own Shadowsocks-2022 server: address, port and a 16-byte Base64 key.</p>
+      <p class="sub">Pick your platform. No proxy needed: the default egress is your own connection. To route the desktop through your own Shadowsocks-2022 server, choose it during setup.</p>
     </div>
     <div class="qs-card">
-      <p class="intro">Other egress backends are on the roadmap.</p>
+      <p class="intro">Other proxy backends (WireGuard, SOCKS5, Tailscale exit nodes) are on the roadmap.</p>
       <div class="tone-tabs quickstart">
         <div class="tone-tabs-list quickstart-tabs" role="tablist" aria-label="Platform" hidden>
           <button class="tone-tabs-trigger tone-focus" id="qs-mac" data-os="mac" type="button" role="tab" aria-controls="qs-mac-panel" aria-selected="true">macOS</button>
@@ -267,10 +267,10 @@
             </li>
             <li>Double-click <code>mac/Harbor.command</code>. If Colima or the Docker CLI is missing, choose <b>Prepare missing tools with Homebrew</b>.</li>
             <li>Choose <b>Download or complete offline bundle</b>, pick an empty folder outside the project, check the size, then confirm. The full bundle is about 1.4 GB.</li>
-            <li>Choose <b>Create workspace</b>, enter your proxy address, port and key in the native dialog, then <b>Create and open</b>. The guest gets 3 CPUs and 4 GiB of RAM.</li>
+            <li>Choose <b>Create workspace</b>. In the native dialog, keep <b>Direct</b> egress, or pick Shadowsocks-2022 and enter your proxy address, port and key. Then choose <b>Create and open</b>. The guest gets 3 CPUs and 4 GiB of RAM.</li>
             <li>The desktop opens in your browser. Open Chrome from the Harbor sidebar to sign in. Later, choose <b>Open browser desktop</b> to return.</li>
           </ol>
-          <p class="note">If the browser shows a certificate warning, close the tab instead of clicking through. The <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.en.md">full Mac guide</a> (Chinese) covers the unsigned DMG build, stopping and egress changes.</p>
+          <p class="note">If the browser shows a certificate warning, close the tab instead of clicking through. The <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.en.md">full Mac guide</a> covers the unsigned DMG build, stopping and egress changes.</p>
         </div>
 
         <div class="tone-tabs-panel qs-panel" id="qs-windows-panel" role="tabpanel" aria-labelledby="qs-windows" tabindex="0">
@@ -287,10 +287,10 @@
             </li>
             <li>Double-click <code>Harbor.cmd</code> (not as administrator). Choose <b>Prepare dedicated environment</b>: it downloads a pinned Ubuntu 24.04 WSL image (about 340 MB), registers <code>AgentHarbor-Lab</code> and installs Docker inside it.</li>
             <li>Choose <b>Download or complete offline bundle</b> into an empty folder outside the project. About 1.76 GB.</li>
-            <li>Choose <b>New connected workspace</b>, enter your proxy, tick <b>Allow wake this time</b>, then <b>Confirm network check and start</b>.</li>
+            <li>Choose <b>New connected workspace</b>, keep <b>Direct</b> egress or enter your Shadowsocks-2022 proxy, tick <b>Allow wake this time</b>, then <b>Confirm network check and start</b>.</li>
             <li>Click <b>Open desktop</b>. When done, use <b>Stop and keep</b>.</li>
           </ol>
-          <p class="note">The network check queries your public IP through the proxy and confirms a direct connection is blocked. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.en.md">Full Windows guide</a> (Chinese).</p>
+          <p class="note">The network check queries your public IP from the desktop. With a proxy it also confirms a direct connection is blocked; with direct egress it confirms private networks are unreachable. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.en.md">Full Windows guide</a>.</p>
         </div>
 
         <div class="tone-tabs-panel qs-panel" id="qs-ubuntu-panel" role="tabpanel" aria-labelledby="qs-ubuntu" tabindex="0">
@@ -298,7 +298,7 @@
           <p class="qs-status"><span class="tone-badge">Most tested</span> Dedicated Ubuntu 24.04 x86_64 host, for an always-on workspace you reach from other devices.</p>
           <p><b>You need</b> Python 3, Git, curl, Docker Engine with the Compose plugin and OpenSSH, at least 10 GiB free plus room for images. Tailscale is optional.</p>
           <ol class="qs-steps">
-            <li>Install as the host administrator. The installer prompts for your proxy, DNS and timezone; the key is not echoed.
+            <li>Install as the host administrator. The installer asks for the egress mode (direct by default), DNS and timezone; with a proxy it also asks for the address and key, which is not echoed.
               <div class="tone-code-block copy-block">
                 <pre id="qs-ubuntu-install">git clone https://github.com/Zephyr596/agent-harbor.git
 cd agent-harbor
@@ -339,9 +339,10 @@ sudo -v
         <h3>Enforced</h3>
         <table class="tone-table rules" aria-label="Workspace network and privilege rules">
           <tbody>
-            <tr><td>App traffic</td><td><span class="ok">Allowed only</span> to the configured proxy (IPv4 / TCP)</td></tr>
-            <tr><td>DNS</td><td><span class="ok">Tunneled</span> through the proxy, no local fallback</td></tr>
-            <tr><td>IPv6, direct DNS</td><td><span class="ok">Denied</span></td></tr>
+            <tr><td>App traffic, direct</td><td><span class="ok">Public IPv4 TCP only</span>; LAN, host, Tailscale and private ranges rejected</td></tr>
+            <tr><td>App traffic, proxy</td><td><span class="ok">Allowed only</span> to the configured proxy (IPv4 / TCP)</td></tr>
+            <tr><td>DNS</td><td><span class="ok">Only</span> the configured resolver; tunneled through the proxy in proxy mode</td></tr>
+            <tr><td>UDP, IPv6, other DNS</td><td><span class="ok">Denied</span></td></tr>
             <tr><td>Proxy failure</td><td><span class="ok">Blocked</span>, never falls back to the host connection</td></tr>
             <tr><td>Desktop port</td><td><span class="ok">Published only</span> on <code>127.0.0.1</code></td></tr>
             <tr><td>Desktop sudo</td><td><span class="ok">Disabled</span>; processes run with <code>NoNewPrivs</code></td></tr>
@@ -359,7 +360,7 @@ sudo -v
         </ul>
         <h3>Known limits</h3>
         <ul class="plain">
-          <li>Egress supports only Shadowsocks-2022 / IPv4 TCP; public UDP and IPv6 are limited.</li>
+          <li>Egress is direct or Shadowsocks-2022, IPv4 TCP only; UDP (including QUIC) and IPv6 are blocked.</li>
           <li>Chrome and Electron run with <code>--no-sandbox</code>. One workspace is for one person, not multi-tenant isolation.</li>
           <li>Tasks do not continue while the host sleeps or is shut down.</li>
           <li>Claude Desktop keyring persistence across full host reboots is not solved yet.</li>
@@ -379,7 +380,8 @@ sudo -v
               <tr><th scope="row">Runs on</th><td>Someone else's machine</td><td>Your machine</td><td>Your machine, mixed with daily use</td><td>Your machine</td><td class="us">Your machine, one lightweight guest</td></tr>
               <tr><th scope="row">Accounts and data</th><td>Stored by the provider</td><td>Separate, often shares host mounts</td><td>Mixed with your own</td><td>Isolated</td><td class="us">Isolated</td></tr>
               <tr><th scope="row">GUI and sign-in</th><td>Through a remote viewer</td><td>Usually terminal only</td><td>Host browser</td><td>Full</td><td class="us">Full desktop with its own Chrome</td></tr>
-              <tr><th scope="row">If the proxy drops</th><td>Up to the provider</td><td>Usually falls back to direct</td><td>Often falls back to direct</td><td>Depends on setup</td><td class="us">Blocked</td></tr>
+              <tr><th scope="row">Reach into your LAN</th><td>No</td><td>Usually yes</td><td>Yes</td><td>Depends on setup</td><td class="us">Rejected by the firewall</td></tr>
+              <tr><th scope="row">If a proxy drops</th><td>Up to the provider</td><td>Usually falls back to direct</td><td>Often falls back to direct</td><td>Depends on setup</td><td class="us">Blocked (proxy mode)</td></tr>
               <tr><th scope="row">Cost</th><td>Monthly fee</td><td>Low</td><td>Low</td><td>Higher</td><td class="us">Low; <a href="https://github.com/Zephyr596/agent-harbor/blob/main/validation/RESOURCES.en.md">early measurements</a></td></tr>
             </tbody>
           </table>
@@ -411,8 +413,8 @@ sudo -v
         <div class="tone-accordion-panel"><p>Closing the tab only disconnects the display; reconnect to the same running desktop. Stopping from the launcher keeps files and settings but ends running tasks. Nothing runs while the host sleeps or is off.</p></div>
       </details>
       <details class="tone-accordion-item">
-        <summary class="tone-accordion-trigger tone-focus">What proxy do I need?</summary>
-        <div class="tone-accordion-panel"><p>Right now, your own Shadowsocks-2022 server (IPv4 / TCP): address, port and key. Preparing offline bundles can use your normal connection; app traffic inside the workspace always goes through the proxy. WireGuard and other backends are roadmap items, not features yet.</p></div>
+        <summary class="tone-accordion-trigger tone-focus">Do I need a proxy?</summary>
+        <div class="tone-accordion-panel"><p>No. The default egress is your own internet connection, with your LAN, the host and other private addresses blocked from the desktop. A proxy is useful when you want a fixed exit IP or region, or must never leak your own IP. Then use your own Shadowsocks-2022 server (IPv4 / TCP), and app traffic goes only through it, with no fallback. WireGuard, SOCKS5 and Tailscale exit nodes are roadmap items, not features yet.</p></div>
       </details>
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">What do I need on Mac and Windows?</summary>

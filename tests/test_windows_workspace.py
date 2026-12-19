@@ -37,6 +37,18 @@ class WindowsWorkspace(unittest.TestCase):
         self.settings = dict(EGRESS_SERVER_IP='192.0.2.2', EGRESS_SERVER_PORT='28443', SS_PASSWORD='AQEBAQEBAQEBAQEBAQEBAQ==',
                              DNS_UPSTREAM_IP='192.0.2.3', DNS_UPSTREAM_PORT='53', SANDBOX_TZ='Etc/UTC', EXPECTED_EGRESS_IP='')
 
+    def test_direct_settings_and_legacy_profile_identity(self):
+        direct = self.settings | {'EGRESS_MODE': 'direct', 'EGRESS_SERVER_IP': '', 'SS_PASSWORD': ''}
+        guest.validate_proxy(direct)
+        for change in ({'EGRESS_SERVER_IP': '192.0.2.2'}, {'SS_PASSWORD': 'AQEBAQEBAQEBAQEBAQEBAQ=='},
+                       {'EGRESS_MODE': 'socks5'}, {'DNS_UPSTREAM_IP': ''}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                guest.validate_proxy(direct | change)
+        explicit = self.settings | {'EGRESS_MODE': 'shadowsocks'}
+        guest.validate_proxy(explicit)
+        self.assertEqual(guest.profile_digest('a' * 64, explicit), guest.profile_digest('a' * 64, self.settings))
+        self.assertNotEqual(guest.profile_digest('a' * 64, direct), guest.profile_digest('a' * 64, self.settings))
+
     def test_connected_configuration_is_strict_and_validated_before_wsl(self):
         guest.validate_proxy(self.settings)
         with patch.object(windows, 'inspect_windows') as inspect:
@@ -114,7 +126,7 @@ class WindowsWorkspace(unittest.TestCase):
             check.assert_not_called()
             dashboard = runpy.run_path(str(ROOT / 'tools/windows_dashboard.pyw'))
             message = dashboard['summary']({'error': 'session_unconfirmed', 'stage': failure.exception.stage})
-            self.assertIn('tunneled DNS', message)
+            self.assertIn('DNS', message)
             self.assertNotIn('private-error', message)
             self.assertNotIn('private-error', dashboard['summary']({'error': 'session_unconfirmed', 'stage': 'private-error'}))
 
@@ -196,15 +208,16 @@ class WindowsWorkspace(unittest.TestCase):
     def test_connected_gate_requires_all_network_evidence(self):
         evidence = dict(proxy_returns_public_ipv4=True, direct_public_blocked=True, direct_drop_observed=True,
                         expected_public_egress=True)
+        settings = self.settings | {'EXPECTED_EGRESS_IP': '192.0.2.4'}
         with patch.object(wsl_desktop.verify, 'runtime') as runtime:
             for missing in evidence:
                 current = evidence.copy()
                 del current[missing]
                 runtime.side_effect = lambda root, checks, *args, **kwargs: checks.update(current)
                 with self.assertRaises(ValueError):
-                    wsl_desktop.check_egress(ROOT, ROOT, '192.0.2.4')
+                    wsl_desktop.check_egress(ROOT, ROOT, settings)
             current = evidence
-            wsl_desktop.check_egress(ROOT, ROOT, '192.0.2.4')
+            wsl_desktop.check_egress(ROOT, ROOT, settings)
             runtime.assert_called_with(ROOT, evidence, False, local_engine=True, workspace=ROOT, egress_only=True)
 
     def test_viewer_extracts_only_der_public_key(self):
@@ -569,7 +582,7 @@ class WindowsWorkspace(unittest.TestCase):
                 if not resume:
                     (profile / 'webtop-data/.config').mkdir(parents=True)
                 defaults = wsl_desktop.prepare.read_env(root / '.env.example')
-                config = json.loads(wsl_desktop.prepare.render(root, defaults | settings))
+                config = json.loads(wsl_desktop.prepare.render(root, defaults | {'EGRESS_MODE': 'shadowsocks'} | settings))
                 self.assertEqual(config['outbounds'][0]['password'], settings['SS_PASSWORD'])
                 self.assertEqual(config['dns']['servers'][0]['detour'], 'egress')
                 ready()

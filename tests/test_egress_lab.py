@@ -76,7 +76,8 @@ class EgressTrial(unittest.TestCase):
 
     def test_same_synthetic_key_and_tunneled_dns(self):
         values = lab.read_env(ROOT / '.env.example')
-        values.update(EGRESS_SERVER_IP=lab.PROXY, DNS_UPSTREAM_IP='192.0.2.11', SS_PASSWORD='AAAAAAAAAAAAAAAAAAAAAA==')
+        values.update(EGRESS_MODE='shadowsocks', EGRESS_SERVER_IP=lab.PROXY, DNS_UPSTREAM_IP='192.0.2.11',
+                      SS_PASSWORD='AAAAAAAAAAAAAAAAAAAAAA==')
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             lab.configurations(folder, values)

@@ -190,7 +190,8 @@ def main():
     if args.links_only:
         require(architecture == 'arm64', 'Native links require ARM64')
     values = read_env(ROOT / '.env.example')
-    values.update(EGRESS_SERVER_IP=PROXY, DNS_UPSTREAM_IP='192.0.2.11', SS_PASSWORD='AAAAAAAAAAAAAAAAAAAAAA==')
+    values.update(EGRESS_MODE='shadowsocks', EGRESS_SERVER_IP=PROXY, DNS_UPSTREAM_IP='192.0.2.11',
+                  SS_PASSWORD='AAAAAAAAAAAAAAAAAAAAAA==')
     with ExitStack() as cleanup:
         (ROOT / '.harbor').mkdir(mode=0o700)
         cleanup.callback((ROOT / '.harbor').rmdir)

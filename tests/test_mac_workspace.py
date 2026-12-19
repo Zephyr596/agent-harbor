@@ -80,7 +80,7 @@ class MacWorkspace(unittest.TestCase):
             run.assert_not_called()
 
     def form_values(self):
-        return {'EGRESS_SERVER_IP': '192.0.2.10', 'EGRESS_SERVER_PORT': '28443',
+        return {'EGRESS_MODE': 'shadowsocks', 'EGRESS_SERVER_IP': '192.0.2.10', 'EGRESS_SERVER_PORT': '28443',
                 'SS_PASSWORD': 'AAAAAAAAAAAAAAAAAAAAAA==', 'DNS_UPSTREAM_IP': '192.0.2.11',
                 'DNS_UPSTREAM_PORT': '53', 'SANDBOX_TZ': 'Etc/UTC', 'EXPECTED_EGRESS_IP': ''}
 

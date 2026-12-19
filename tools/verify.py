@@ -11,7 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from prepare import read_env, render
+from prepare import egress_mode, read_env, render
 import offline
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +43,9 @@ def integrity(root):
 
 def firewall_matches(root, env, ipv4, ipv6):
     inputs = {'IPV4_RULES': ipv4.rstrip('\n'), 'IPV6_RULES': ipv6.rstrip('\n'),
-              'EGRESS_SERVER_IP': env['EGRESS_SERVER_IP'], 'EGRESS_SERVER_PORT': env['EGRESS_SERVER_PORT']}
+              'EGRESS_MODE': env.get('EGRESS_MODE', 'shadowsocks'),
+              'EGRESS_SERVER_IP': env['EGRESS_SERVER_IP'], 'EGRESS_SERVER_PORT': env['EGRESS_SERVER_PORT'],
+              'DNS_UPSTREAM_IP': env.get('DNS_UPSTREAM_IP', ''), 'DNS_UPSTREAM_PORT': env.get('DNS_UPSTREAM_PORT', '53')}
     result = subprocess.run(['sh', str(root / 'firewall/check.sh'), '--snapshot'],
                             env=inputs, capture_output=True, timeout=5)
     return result.returncode == 0
@@ -108,6 +110,31 @@ def output_drops(docker):
     return int(match[1])
 
 
+def egress_required(env):
+    """Network checks that must pass for this egress mode."""
+    required = ['proxy_returns_public_ipv4']
+    if egress_mode(env) == 'shadowsocks':
+        required += ['direct_public_blocked', 'direct_drop_observed']
+    else:
+        required.append('private_networks_rejected')
+    if env.get('EXPECTED_EGRESS_IP'):
+        required.append('expected_public_egress')
+    return required
+
+
+PRIVATE_PROBE = '''import socket
+with socket.socket() as sock:
+    sock.settimeout(3)
+    try:
+        sock.connect(("10.255.255.1", 443))
+    except ConnectionRefusedError:
+        print("rejected")
+    except OSError:
+        print("other")
+    else:
+        print("reachable")'''
+
+
 def network_checks(checks, env, docker):
     if not all(checks.values()):
         checks['network_probes_allowed'] = False
@@ -121,6 +148,15 @@ def network_checks(checks, env, docker):
             checks['expected_public_egress'] = egress == env['EXPECTED_EGRESS_IP']
     except (RuntimeError, ValueError, subprocess.TimeoutExpired):
         checks['proxy_returns_public_ipv4'] = False
+    if egress_mode(env) == 'direct':
+        # Direct mode reaches the public internet, but the host's private networks stay rejected.
+        checks['private_networks_rejected'] = False
+        try:
+            outcome = docker('exec', '-u', 'abc', 'sandbox-webtop', '/usr/bin/python3', '-I', '-B', '-c', PRIVATE_PROBE)
+            checks['private_networks_rejected'] = outcome.strip() == 'rejected'
+        except (RuntimeError, subprocess.TimeoutExpired):
+            pass
+        return
     checks['direct_public_blocked'] = False
     checks['direct_drop_observed'] = False
     if env.get('EGRESS_SERVER_IP') == '1.1.1.1' and int(env['EGRESS_SERVER_PORT']) == 443:

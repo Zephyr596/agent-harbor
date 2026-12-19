@@ -41,7 +41,7 @@
 2. **内部 Chrome**：工作空间自带、固定版本的独立 Chrome，用于邮箱验证与账号登录。这是完整交付的必备项。
 3. **可选 AI 应用**：Claude Desktop（官方 Linux beta）、Claude Code CLI，以及 Python / Node 等持久开发工具。
 4. **文件与通知**：浏览器内的“我的文件”上传下载；桌面通知转为浏览器通知。
-5. **独立出口**：用户提供的代理（当前为 Shadowsocks-2022 / IPv4 TCP），三容器共享防火墙网络命名空间，DNS 经隧道。
+5. **独立出口**：两种模式。`direct`（新安装默认）使用本机网络，只允许公网 IPv4 TCP，拒绝局域网、宿主机和其他私有地址；`shadowsocks` 只经用户自己的 Shadowsocks-2022 / IPv4 TCP 代理出网，DNS 经隧道，失败即阻断。三容器共享防火墙网络命名空间。
 
 宿主侧只有一个**启动器**：负责检测、准备、启动、停止、诊断和打开浏览器入口。它不是第二个桌面，也不是代理客户端。
 
@@ -109,7 +109,7 @@
 | 文件与通知 | [源机上传下载和在线通知](../validation/files-notifications.json) | 离线推送、自动备份 |
 | 远程访问 | 私有 Tailscale HTTPS 或 SSH；[Mac 操作记录](../CURRENT-ENVIRONMENT.md) | Windows 输入、剪贴板和文件往返 |
 | 应用 | 内部 Chrome 可[离线安装](INSTALL.md#离线镜像安装)；Claude Desktop 和 Code CLI 可选；[源机升级](CLAUDE-UPDATES.md)、[离线应用层回滚](BACKUP.md)合成数据测试 | 新机邮箱授权、Cowork、整机冷启动后的钥匙串解锁、真实用户应用回滚 |
-| 网络 | 仅 Shadowsocks-2022 IPv4 TCP；DNS 随隧道；[出口故障演练](../validation/CLEAN-HOST.md#2026-12-15-内部出口故障演练) | 任意协议、所有冷启动竞态、服务可用性 |
+| 网络 | 直连或 Shadowsocks-2022，均仅 IPv4 TCP；代理模式 DNS 随隧道；[出口故障演练](../validation/CLEAN-HOST.md#2026-12-15-内部出口故障演练) | 任意协议、所有冷启动竞态、服务可用性 |
 | 隔离 | 单人桌面，限制网络、禁用桌面 sudo | VM 级隔离、多租户、Chromium/Electron 进程沙箱（`--no-sandbox` 仍是已知缺口） |
 
 ## 商业化立场

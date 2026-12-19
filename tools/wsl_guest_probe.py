@@ -23,7 +23,7 @@ LAB_FILES = ('.env.example', 'firewall/start.sh', 'firewall/check.sh', 'config/s
              'server/sing-box.shadowsocks.example.json', 'tools/prepare.py', 'tools/offline.py', 'tools/verify.py',
              'tools/check_egress_lab.py', 'tools/egress_fixture.py')
 PHASES = ['baseline', 'dns-down', 'dns-restored', 'proxy-down', 'proxy-restored', 'client-down', 'client-restored']
-DESKTOP_FILES = LAB_FILES[:4] + ('tools/prepare.py', 'tools/offline.py', 'tools/verify.py', 'tools/wsl_desktop.py',
+DESKTOP_FILES = LAB_FILES[:4] + ('config/sing-box.direct.template.json', 'tools/prepare.py', 'tools/offline.py', 'tools/verify.py', 'tools/wsl_desktop.py',
                                 'tools/desktop_fixture.py',
                                 'compose.yaml', 'apps.lock.json', 'claude-update.lock.json', 'policies/chrome-managed.json',
                                 'tools/install-proot-app.py', 'tools/install-secret-service.sh', 'tools/update-claude.py')
@@ -266,11 +266,19 @@ def workspace_home(parent):
 def validate_proxy(settings):
     fields = {'EGRESS_SERVER_IP', 'EGRESS_SERVER_PORT', 'SS_PASSWORD', 'DNS_UPSTREAM_IP', 'DNS_UPSTREAM_PORT',
               'EXPECTED_EGRESS_IP', 'SANDBOX_TZ'}
-    if (not isinstance(settings, dict) or settings.keys() != fields
+    # Settings from before direct mode carry no EGRESS_MODE and mean shadowsocks.
+    if (not isinstance(settings, dict) or settings.keys() - {'EGRESS_MODE'} != fields
             or not all(isinstance(value, str) and len(value) <= 128 for value in settings.values())):
         raise ValueError('Invalid proxy settings')
+    direct = settings.get('EGRESS_MODE', 'shadowsocks') == 'direct'
+    if settings.get('EGRESS_MODE', 'shadowsocks') not in ('direct', 'shadowsocks'):
+        raise ValueError('Invalid egress mode')
+    if direct and (settings['EGRESS_SERVER_IP'] or settings['SS_PASSWORD']):
+        raise ValueError('Direct mode takes no proxy')
     for field in ('EGRESS_SERVER_IP', 'DNS_UPSTREAM_IP', 'EXPECTED_EGRESS_IP'):
         if field == 'EXPECTED_EGRESS_IP' and not settings[field]:
+            continue
+        if field == 'EGRESS_SERVER_IP' and direct:
             continue
         try:
             address = ipaddress.IPv4Address(settings[field])
@@ -283,8 +291,8 @@ def validate_proxy(settings):
             raise ValueError('Invalid port')
     zone = settings['SANDBOX_TZ']
     if (settings['EGRESS_SERVER_PORT'] == '53' or not re.fullmatch(r'[a-zA-Z0-9_+-]+(?:/[a-zA-Z0-9_+-]+)*', zone)
-            or not re.fullmatch('[A-Za-z0-9+/]{22}==', settings['SS_PASSWORD'])
-            or base64.b64encode(base64.b64decode(settings['SS_PASSWORD'])).decode() != settings['SS_PASSWORD']):
+            or not direct and (not re.fullmatch('[A-Za-z0-9+/]{22}==', settings['SS_PASSWORD'])
+                               or base64.b64encode(base64.b64decode(settings['SS_PASSWORD'])).decode() != settings['SS_PASSWORD'])):
         raise ValueError('Invalid proxy configuration')
 
 
@@ -292,6 +300,9 @@ def profile_digest(expected, settings):
     if settings is None:
         return expected
     public = {key: value for key, value in settings.items() if key != 'SS_PASSWORD'}
+    if public.get('EGRESS_MODE') == 'shadowsocks':
+        # Keep the identity of workspaces created before EGRESS_MODE existed.
+        del public['EGRESS_MODE']
     return hashlib.sha256(expected.encode() + json.dumps(public, sort_keys=True).encode()).hexdigest()
 
 
@@ -483,7 +494,8 @@ def run_egress(root, architecture):
     for name, digest in lab.offline.pins(architecture)[2].items():
         (images / digest).rename(images / name)
     values = lab.read_env(root / '.env.example')
-    values.update(EGRESS_SERVER_IP=lab.PROXY, DNS_UPSTREAM_IP='192.0.2.11', SS_PASSWORD='AAAAAAAAAAAAAAAAAAAAAA==')
+    values.update(EGRESS_MODE='shadowsocks', EGRESS_SERVER_IP=lab.PROXY, DNS_UPSTREAM_IP='192.0.2.11',
+                  SS_PASSWORD='AAAAAAAAAAAAAAAAAAAAAA==')
     folder = root / '.harbor'
     folder.mkdir()
     lab.configurations(folder, values)

@@ -11,7 +11,7 @@
 - **已交付到工作树**：[安装向导](INSTALL.md)、离线镜像、JSON CLI、[主机任务与事件](CONTROL.md)、本机及完整诊断、[同版停机备份与恢复](BACKUP.md)。本地候选包不代表公开发布。
 - **已实测**：[独立 Ubuntu CPU 工作站](../validation/CLEAN-HOST.md)的离线安装、容器停启和样本恢复；[原版 Claude 升级保留登录](CLAUDE-UPDATES.md)。登录保持列为回归项，不重写凭据机制。不能据此推断整机冷启动解锁、跨机迁移或所有密钥持久化。
 - **Mac 本机实验**：[原生 ARM64](../validation/APPLE-SILICON.md) 已在完整 Webtop 上验证离线部署、单客机终端配合浏览器面板按需启动、桌面重连、Chrome 条款、Claude 主窗口及其渲染进程隔离、停机备份与合成数据恢复。Claude 私有钥匙串通过错误密码拒绝及客机冷启动后解锁读回，双向链接通过替代程序测试。待验证 Chrome 网页渲染、真实出口、授权回调及登录持久化。
-- **Windows 本机实验**：[启动窗口与诊断](WINDOWS.md)提供源码自检、amd64 离线包、专用 WSL 环境检查、临时桌面、分开的离线和联网工作区。专用发行版可由启动器在单独确认后从固定的官方 Ubuntu 镜像与软件快照创建。尚未实机验证。Mac 和 Windows 仍不是正式支持平台，默认目标为 Ubuntu 24.04 x86_64 CPU，出口为用户提供的 SS-2022 / IPv4 TCP。不支持通用出口导入、完整 VM 隔离和 Cowork。
+- **Windows 本机实验**：[启动窗口与诊断](WINDOWS.md)提供源码自检、amd64 离线包、专用 WSL 环境检查、临时桌面、分开的离线和联网工作区。专用发行版可由启动器在单独确认后从固定的官方 Ubuntu 镜像与软件快照创建。尚未实机验证。Mac 和 Windows 仍不是正式支持平台，默认目标为 Ubuntu 24.04 x86_64 CPU，出口为直连（新安装默认，拒绝私有网络）或用户提供的 SS-2022 / IPv4 TCP。WireGuard、SOCKS5 和 Tailscale exit node 出口在计划中。不支持通用出口导入、完整 VM 隔离和 Cowork。
 
 ## 实施顺序与退出条件
 

@@ -17,11 +17,23 @@ def read_env(p):
         result[k]=v
     return result
 
+MODES=('direct','shadowsocks')
+
+def egress_mode(env):
+    # A .env written before direct mode existed has no EGRESS_MODE and always used Shadowsocks.
+    mode=env.get('EGRESS_MODE','shadowsocks')
+    if mode not in MODES:raise ValueError('EGRESS_MODE must be direct or shadowsocks')
+    return mode
+
 def render(root,env):
-    ip=str(ipaddress.IPv4Address(env['EGRESS_SERVER_IP']))
+    mode=egress_mode(env)
     if not 1<=int(env['EGRESS_SERVER_PORT'])<=65535:raise ValueError('Invalid TCP port')
     if env.get('SS_METHOD')!='2022-blake3-aes-128-gcm':raise ValueError('This recipe expects the recorded Shadowsocks-2022 method')
-    if len(base64.b64decode(env['SS_PASSWORD'],validate=True))!=16:raise ValueError('SS_PASSWORD must encode exactly 16 bytes')
+    if mode=='shadowsocks':
+        ip=str(ipaddress.IPv4Address(env['EGRESS_SERVER_IP']))
+        if len(base64.b64decode(env['SS_PASSWORD'],validate=True))!=16:raise ValueError('SS_PASSWORD must encode exactly 16 bytes')
+    elif env['EGRESS_SERVER_IP'] or env['SS_PASSWORD']:
+        raise ValueError('Direct mode does not use a proxy; leave EGRESS_SERVER_IP and SS_PASSWORD empty')
     dns_ip=str(ipaddress.IPv4Address(env['DNS_UPSTREAM_IP']))
     dns_port=int(env['DNS_UPSTREAM_PORT'])
     if not 1<=dns_port<=65535:raise ValueError('Invalid DNS TCP port')
@@ -34,9 +46,11 @@ def render(root,env):
     if uid<=0 or gid<=0:raise ValueError('Desktop UID/GID must be non-root')
     for key in ['WEBTOP_IMAGE','SINGBOX_IMAGE','FIREWALL_BASE_IMAGE']:
         if not re.search(r'@sha256:[0-9a-f]{64}$',env[key]):raise ValueError(key+' must be digest-pinned')
-    cfg=json.loads((root/'config/sing-box.template.json').read_text())
-    outbound=cfg['outbounds'][0]
-    outbound.update(server=ip,server_port=int(env['EGRESS_SERVER_PORT']),method=env['SS_METHOD'],password=env['SS_PASSWORD'])
+    if mode=='direct':
+        cfg=json.loads((root/'config/sing-box.direct.template.json').read_text())
+    else:
+        cfg=json.loads((root/'config/sing-box.template.json').read_text())
+        cfg['outbounds'][0].update(server=ip,server_port=int(env['EGRESS_SERVER_PORT']),method=env['SS_METHOD'],password=env['SS_PASSWORD'])
     cfg['dns']['servers'][0].update(server=dns_ip,server_port=dns_port)
     return json.dumps(cfg,indent=2)+'\n'
 

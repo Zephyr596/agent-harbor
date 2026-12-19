@@ -1,6 +1,6 @@
 # Let an agent help with installation
 
-> Translated from [AGENT-USE.md](AGENT-USE.md) (source SHA-256 `5e38d34bb2d1f44f`). The Chinese version is authoritative; if they differ, follow it.
+> Translated from [AGENT-USE.md](AGENT-USE.md) (source SHA-256 `56c3035e6a82d474`). The Chinese version is authoritative; if they differ, follow it.
 
 This is the operating entry point for people deploying Agent Harbor; it does not replace the repository's maintenance rules. Read the [support scope](docs/PRODUCT.en.md), [installation](docs/INSTALL.md) (Chinese) and [security notes](docs/SECURITY.en.md) first.
 
@@ -39,7 +39,7 @@ py -3 -IBS tools/probe_host.py --local
 
    Windows: `py -3 -B tools/windows_workspace.py download --folder "C:\path\to\bundle" --confirm`
 
-2. On Mac, diagnose as described in "Apple Silicon local experiment" below, then open `mac/Harbor.command`. Once creation and deployment are approved, ask the user to choose the verified folder in the install window and enter the proxy settings themselves. On Windows, open `Harbor.cmd`, prepare `AgentHarbor-Lab` after confirmation, then after a separate confirmation choose "New connected workspace" in the launcher and use the same offline bundle. The launcher's new connected workspace flow checks public egress; explain this before use and get authorization for that item.
+2. On Mac, diagnose as described in "Apple Silicon local experiment" below, then open `mac/Harbor.command`. Once creation and deployment are approved, ask the user to choose the verified folder in the install window and choose the egress mode and, for a proxy, enter its settings themselves. On Windows, open `Harbor.cmd`, prepare `AgentHarbor-Lab` after confirmation, then after a separate confirmation choose "New connected workspace" in the launcher and use the same offline bundle. The launcher's new connected workspace flow checks public egress; explain this before use and get authorization for that item.
 3. Based on the launcher's status, explain whether the desktop is ready. On Mac, the public egress check is confirmed separately. Use only test accounts; the user handles prompts and sign-in in the internal Chrome. On failure, briefly state the current step and an actionable fix.
 
 ## Windows local experiment
@@ -52,7 +52,7 @@ After a workspace start is interrupted, first confirm the original task has ende
 
 Start from a trusted complete source bundle. On Windows x64, first run `.\Harbor.cmd --check` to check the source and hidden window; on success, ask the user to double-click `Harbor.cmd`. This check does not enter WSL and does not mean a workspace is installed. On failure, check the Python version, the Tk component and extraction integrity first; do not recompute digests or change system configuration.
 
-The [connected workspace experiment](docs/WINDOWS.en.md#connected-workspace-experiment) is operated only by the user in the window, and needs explicit consent to go online, the public lookup through the proxy, the direct-connection block test, installing or starting the internal Chrome, and keeping the workspace. Do not ask for or fill in keys, accept terms, or sign in, and do not carry temporary check authorizations over to the connected workspace. Do not switch to a direct connection when egress fails.
+The [connected workspace experiment](docs/WINDOWS.en.md#connected-workspace-experiment) is operated only by the user in the window, and needs explicit consent to go online, the public lookup through the proxy, the direct-connection block test, installing or starting the internal Chrome, and keeping the workspace. Do not ask for or fill in keys, accept terms, or sign in, and do not carry temporary check authorizations over to the connected workspace. Do not switch to direct egress on your own when egress fails; changing to direct egress is the user's decision.
 
 The [offline workspace](docs/WINDOWS.en.md#offline-workspace) keeps desktop files and settings inside `AgentHarbor-Lab`. Creating, reopening and stopping are each confirmed by the user, preferably operated by the user in the window; temporary preview authorization is not authorization to keep data or load the user's startup programs. Without a confirmed stop, do not retry, delete folders or clean the engine. This mode cannot go online to sign in.
 
@@ -96,7 +96,7 @@ On Mac, [creating a workspace from a backup](docs/NATIVE-ARM64.en.md#creating-a-
 - `./harbor capabilities --json` returns, offline, the commands, app operations, install fields and pinned update versions. It reads no runtime configuration and does not access Docker. Each subcommand supports `--help` for its arguments.
 - Run `./harbor doctor --static --json` in the repository root; on the target host, also run `./harbor doctor --json`. Without `.env` it only does host preflight; do not report installation success from it.
 - `./harbor init --stdin --json` reads a single JSON object from standard input and only writes configuration; in a new folder you can also install with `./harbor install --stdin --json`. Input comes only from the deployer's protected channel, never through command arguments, chat or logs.
-- All values are strings. Required: `EGRESS_SERVER_IP`, `SS_PASSWORD`. Optional: `EGRESS_SERVER_PORT`, `DNS_UPSTREAM_IP`, `DNS_UPSTREAM_PORT`, `SANDBOX_TZ`, `EXPECTED_EGRESS_IP`, `SANDBOX_UID`, `SANDBOX_GID`. Everything else uses the pinned values in `.env.example`. Compose or image overrides are not accepted.
+- All values are strings. `EGRESS_MODE` is `direct` (the default; `{}` is enough) or `shadowsocks`. `shadowsocks` requires `EGRESS_SERVER_IP` and `SS_PASSWORD`; with `direct` both must be empty or left out. Proxy fields without `EGRESS_MODE` mean `shadowsocks`. Optional: `EGRESS_SERVER_PORT`, `DNS_UPSTREAM_IP`, `DNS_UPSTREAM_PORT`, `SANDBOX_TZ`, `EXPECTED_EGRESS_IP`, `SANDBOX_UID`, `SANDBOX_GID`. Everything else uses the pinned values in `.env.example`. Compose or image overrides are not accepted.
 - `./harbor status --json` returns `services`; `absent` means not created, not that the query failed. Call `start` or `stop` only with explicit authorization. If installation was interrupted, first confirm the original task has ended and the folder and data are correct, then run `./harbor install --json` without `--stdin`.
 - After startup, first run `./harbor doctor --local --json`, which checks only local containers, network isolation and loopback services, without touching Tailscale or the internet. Passing it does not mean egress or authorized devices work.
 - `./harbor doctor --runtime --json` includes an external IP lookup, a direct-connection block check and private access checks; it needs separate authorization. If the local or Serve check fails, do not start public probes. Do not perform fault injection or reboots automatically.

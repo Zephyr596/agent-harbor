@@ -49,8 +49,9 @@ COMMANDS = {
 }
 APP_ACTIONS = ('status', 'browser-check', 'install-chrome', 'install-claude', 'setup-keyring', 'update-claude', 'rollback-claude', 'abort-rollback')
 FIELDS = {
+    'EGRESS_MODE': 'Egress mode: direct or shadowsocks',
     'EGRESS_SERVER_IP': 'Proxy IPv4', 'EGRESS_SERVER_PORT': 'Proxy TCP port',
-    'SS_PASSWORD': 'Proxy key', 'DNS_UPSTREAM_IP': 'Tunneled DNS IPv4',
+    'SS_PASSWORD': 'Proxy key', 'DNS_UPSTREAM_IP': 'DNS resolver IPv4',
     'DNS_UPSTREAM_PORT': 'DNS TCP port', 'SANDBOX_TZ': 'Desktop timezone',
     'EXPECTED_EGRESS_IP': 'Expected public IPv4 (may be empty)',
     'SANDBOX_UID': 'Desktop UID', 'SANDBOX_GID': 'Desktop GID',
@@ -85,9 +86,13 @@ def compose(*args, timeout=30):
     return docker('compose', '--env-file', '.env', '-f', 'compose.yaml', *args, timeout=timeout)
 
 
+PROXY_ONLY = ('EGRESS_SERVER_IP', 'SS_PASSWORD')
+
+
 def validate(values):
     defaults = read_env(ROOT / '.env.example')
-    if set(values) != set(defaults) or any(values[key] != defaults[key] for key in defaults.keys() - FIELDS.keys()):
+    # EGRESS_MODE may be absent from a .env written before direct mode; it then means shadowsocks.
+    if set(values) | {'EGRESS_MODE'} != set(defaults) or any(values[key] != defaults[key] for key in defaults.keys() - FIELDS.keys()):
         raise Failure('template', 'Use the complete default template and keep the pinned images, protocol and file folders.')
     if not all(isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9_./+=-]*', value) for key, value in values.items() if key in FIELDS):
         raise Failure('format', 'Check the field characters. Spaces, variable substitution and multi-line values are not accepted.')
@@ -96,7 +101,8 @@ def validate(values):
     try:
         return render(ROOT, values)
     except (ValueError, KeyError, OSError) as error:
-        raise Failure('configuration', 'Check the IPv4 addresses, ports, timezone, non-root UID/GID and 16-byte Base64 key.') from error
+        raise Failure('configuration', 'Check the egress mode, IPv4 addresses, ports, timezone and non-root UID/GID. '
+                      'Shadowsocks needs a proxy IPv4 and 16-byte Base64 key; direct mode needs both left empty.') from error
 
 
 def configure(stream):
@@ -110,11 +116,16 @@ def configure(stream):
         supplied = json.load(sys.stdin)
         if not isinstance(supplied, dict) or supplied.keys() - FIELDS.keys():
             raise Failure('fields', 'Only the JSON fields listed in the install guide are accepted.')
+        if 'EGRESS_MODE' not in supplied and any(key in supplied for key in PROXY_ONLY):
+            # Callers written before direct mode existed send proxy fields without a mode.
+            supplied = {'EGRESS_MODE': 'shadowsocks'} | supplied
         values.update(supplied)
     else:
         if not sys.stdin.isatty():
             raise Failure('terminal', 'Enter values in a terminal, or pass JSON with --stdin.')
         for key, label in FIELDS.items():
+            if key in PROXY_ONLY + ('EGRESS_SERVER_PORT',) and values['EGRESS_MODE'] != 'shadowsocks':
+                continue
             if key == 'SS_PASSWORD':
                 values[key] = getpass.getpass(label + ': ')
             else:
@@ -525,7 +536,7 @@ def diagnostic(mode, report):
     summary = json.loads(result.stdout) if result.stdout else {}
     checks.update(summary.get('results', {}))
     if mode == 'egress':
-        for key in ('proxy_returns_public_ipv4', 'direct_public_blocked', 'direct_drop_observed'):
+        for key in verify.egress_required(read_env(ROOT / '.env')):
             checks[key] = checks.get(key) is True
     checks[mode] = result.returncode == 0 and summary.get('mode') == mode and summary.get('passed') is True and all(checks.values())
     if not checks[mode]:
@@ -545,7 +556,9 @@ def execute(args, report):
     if args.command == 'capabilities':
         report.update(schema=1, commands=COMMANDS, app_actions=APP_ACTIONS,
                       install={'host': 'ubuntu-24.04-x86_64', 'profile': 'cpu', 'protocol': '2022-blake3-aes-128-gcm',
-                               'fields': list(FIELDS), 'required': ['EGRESS_SERVER_IP', 'SS_PASSWORD'], 'input': 'stdin-json',
+                               'egress_modes': ['direct', 'shadowsocks'], 'default_egress_mode': 'direct',
+                               'fields': list(FIELDS), 'input': 'stdin-json',
+                               'required': {'direct': [], 'shadowsocks': ['EGRESS_MODE', 'EGRESS_SERVER_IP', 'SS_PASSWORD']},
                                'offline': '--offline DIRECTORY', 'required_apps': ['chrome'],
                                'browser_check': 'app browser-check', 'chrome_offline': 'app install-chrome --offline DIRECTORY'},
                       doctor={'--static': 'files', '--local': 'local-only', '--egress': 'public-probes-without-serve',

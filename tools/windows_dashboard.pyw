@@ -66,7 +66,7 @@ def summary(report):
                 'images': 'Check the offline bundle and guest free space.',
                 'isolation': 'Check desktop services and the firewall. Do not loosen the isolation policy.',
                 'chrome': 'Check the Chrome offline layer, version, proxy policy and PRoot support.',
-                'egress': 'Check the proxy, tunneled DNS and expected egress; do not switch to direct.',
+                'egress': 'Check the egress mode, proxy, DNS and expected egress IPv4.',
                 'window': 'Chrome window or first-run prompt not confirmed. Do not sign in.',
                 'https': 'Check local loopback port 3001 and the certificate. Do not skip warnings.',
                 'stop': 'Stop or retention not confirmed. Do not clear the engine or folders.',
@@ -152,40 +152,49 @@ def proxy_dialog(root, mode):
     from tkinter import messagebox, ttk
 
     dialog = tk.Toplevel(root)
-    dialog.title('Independent egress · Shadowsocks-2022 / IPv4 TCP')
+    dialog.title('Workspace egress')
     dialog.transient(root)
     panel = ttk.Frame(dialog, padding=16)
     panel.grid()
-    fields = [('EGRESS_SERVER_IP', 'Proxy IPv4', ''), ('EGRESS_SERVER_PORT', 'Proxy port', '28443'),
-              ('SS_PASSWORD', '16-byte Base64 key', ''), ('DNS_UPSTREAM_IP', 'Tunneled DNS IPv4', '1.1.1.1'),
+    modes = {'Direct (this computer\'s connection)': 'direct', 'Shadowsocks-2022 proxy': 'shadowsocks'}
+    ttk.Label(panel, text='Egress').grid(row=0, column=0, sticky='w', pady=4)
+    mode_box = ttk.Combobox(panel, width=30, state='readonly', values=list(modes))
+    mode_box.current(0)
+    mode_box.grid(row=0, column=1, padx=6)
+    fields = [('EGRESS_SERVER_IP', 'Proxy IPv4 (Shadowsocks only)', ''), ('EGRESS_SERVER_PORT', 'Proxy port', '28443'),
+              ('SS_PASSWORD', 'Proxy key (Shadowsocks only)', ''), ('DNS_UPSTREAM_IP', 'DNS resolver IPv4', '1.1.1.1'),
               ('DNS_UPSTREAM_PORT', 'DNS TCP port', '53'), ('SANDBOX_TZ', 'Display timezone', 'Etc/UTC'),
               ('EXPECTED_EGRESS_IP', 'Expected egress IPv4 (optional)', '')]
     entries = {}
-    for index, (key, label, default) in enumerate(fields):
+    for index, (key, label, default) in enumerate(fields, start=1):
         ttk.Label(panel, text=label).grid(row=index, column=0, sticky='w', pady=4)
         entry = ttk.Entry(panel, width=32, show='*' if key == 'SS_PASSWORD' else '', exportselection=False)
         entry.insert(0, default)
         entry.grid(row=index, column=1, padx=6)
         entries[key] = entry
     text = ('Creates a separate folder and installs the internal Chrome. ' if mode == 'create' else 'Loads the existing desktop and its startup programs. Except for the key, enter the first-time configuration. ')
-    ttk.Label(panel, wraplength=400, text=text + 'Trusted dedicated guest only. Starting uses the network: api.ipify.org is queried through the proxy, '
-              'and a direct connection to 1.1.1.1:443 is tested to confirm it is blocked. The Chrome process sandbox is not enabled; do not sign in. The key is entered each time; an abnormal interruption may leave configuration behind.').grid(
-                  row=len(fields), columnspan=2, pady=12)
+    ttk.Label(panel, wraplength=400, text=text + 'Trusted dedicated guest only. Starting uses the network: api.ipify.org is queried from the desktop. '
+              'With Shadowsocks, a direct connection to 1.1.1.1:443 is tested to confirm it is blocked; in direct mode, private networks are tested to confirm they are unreachable. '
+              'The Chrome process sandbox is not enabled; do not sign in. The key is entered each time; an abnormal interruption may leave configuration behind.').grid(
+                  row=len(fields) + 1, columnspan=2, pady=12)
     settings = {}
 
     def submit():
         values = {key: entry.get() for key, entry in entries.items()}
+        values['EGRESS_MODE'] = modes[mode_box.get()]
+        if values['EGRESS_MODE'] == 'direct':
+            values.update(EGRESS_SERVER_IP='', SS_PASSWORD='')
         try:
             workspace.wsl_guest_probe.validate_proxy(values)
         except ValueError:
-            messagebox.showerror('Invalid configuration', 'Check the IPv4 addresses, ports, key and timezone. The proxy port cannot be 53.', parent=dialog)
+            messagebox.showerror('Invalid configuration', 'Check the egress mode, IPv4 addresses, ports, key and timezone. The proxy port cannot be 53.', parent=dialog)
             return
         settings.update(values)
         entries['SS_PASSWORD'].delete(0, 'end')
         dialog.destroy()
 
-    ttk.Button(panel, text='Cancel', command=dialog.destroy).grid(row=len(fields) + 1, column=0)
-    ttk.Button(panel, text='Confirm network check and start', command=submit).grid(row=len(fields) + 1, column=1)
+    ttk.Button(panel, text='Cancel', command=dialog.destroy).grid(row=len(fields) + 2, column=0)
+    ttk.Button(panel, text='Confirm network check and start', command=submit).grid(row=len(fields) + 2, column=1)
     dialog.bind('<Escape>', lambda event: dialog.destroy())
     dialog.grab_set()
     root.wait_window(dialog)

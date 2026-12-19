@@ -98,7 +98,7 @@
     <article class="scene flip" id="network">
       <div class="scene-copy">
         <h2 class="big">代理断了，网络就断。</h2>
-        <p class="sub">应用只能连到你配置的代理，DNS 也走隧道。代理失败时流量直接停止，不会回退到你自己的网络。</p>
+        <p class="sub">选择 Shadowsocks 出口时，应用只能连到你配置的代理，DNS 也走隧道。代理失败时流量直接停止，不会回退到你自己的网络。也可选直连出口：使用本机网络，但桌面访问不到局域网和宿主机。</p>
         <ul class="points">
           <li>三个容器共享同一个防火墙网络命名空间</li>
           <li>拒绝 IPv6 和直连 DNS</li>
@@ -243,7 +243,7 @@
   <div class="wrap">
     <div class="section-head">
       <h2 class="big">快速开始</h2>
-      <p class="sub">选择你的平台。所有路线都需要你自己的 Shadowsocks-2022 服务器：地址、端口和 16 字节 Base64 密钥。</p>
+      <p class="sub">选择你的平台。安装时可选两种出口：直连（默认，使用本机网络），或你自己的 Shadowsocks-2022 服务器（需要地址、端口和 16 字节 Base64 密钥）。需要防代理泄漏时请选 Shadowsocks。</p>
     </div>
     <div class="qs-card">
       <p class="intro">其他出口后端在路线图中。启动器界面为英文，下文按钮名与界面一致。</p>
@@ -267,7 +267,7 @@
             </li>
             <li>双击 <code>mac/Harbor.command</code>。缺少 Colima 或 Docker CLI 时，选择<b>Prepare missing tools with Homebrew</b>。</li>
             <li>选择<b>Download or complete offline bundle</b>，选一个项目外的空目录，确认大小后开始。完整离线包约 1.4 GB。</li>
-            <li>选择<b>Create workspace</b>，在系统对话框中填写代理地址、端口和密钥，再点<b>Create and open</b>。虚拟机分配 3 个 CPU 和 4 GiB 内存。</li>
+            <li>选择<b>Create workspace</b>，在系统对话框中选择出口：保持 Direct，或选 Shadowsocks-2022 并填写代理地址、端口和密钥，再点<b>Create and open</b>。虚拟机分配 3 个 CPU 和 4 GiB 内存。</li>
             <li>桌面会在浏览器中打开。从 Harbor 侧栏打开 Chrome 登录。之后选择<b>Open browser desktop</b>即可回来。</li>
           </ol>
           <p class="note">如果浏览器出现证书警告，请关闭标签页，不要点击继续。<a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.md">完整 Mac 指南</a>包含未签名 DMG 构建、停机和更换出口。</p>
@@ -287,10 +287,10 @@
             </li>
             <li>双击 <code>Harbor.cmd</code>（不要以管理员身份）。选择<b>Prepare dedicated environment</b>：它会下载固定版本的 Ubuntu 24.04 WSL 镜像（约 340 MB），注册 <code>AgentHarbor-Lab</code> 并在其中安装 Docker。</li>
             <li>选择<b>Download or complete offline bundle</b>，放到项目外的空目录。约 1.76 GB。</li>
-            <li>选择<b>New connected workspace</b>，填写代理，勾选<b>Allow wake this time</b>，再点<b>Confirm network check and start</b>。</li>
+            <li>选择<b>New connected workspace</b>，选择出口（Direct 或 Shadowsocks-2022 代理），勾选<b>Allow wake this time</b>，再点<b>Confirm network check and start</b>。</li>
             <li>点击<b>Open desktop</b>。用完后选择<b>Stop and keep</b>。</li>
           </ol>
-          <p class="note">联网检查会经代理查询公网 IP，并确认直连被阻断。<a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.md">完整 Windows 指南</a>。</p>
+          <p class="note">联网检查会从桌面查询公网 IP。代理模式下还会确认直连被阻断；直连模式下确认私有网络不可达。<a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.md">完整 Windows 指南</a>。</p>
         </div>
 
         <div class="tone-tabs-panel qs-panel" id="qs-ubuntu-panel" role="tabpanel" aria-labelledby="qs-ubuntu" tabindex="0">
@@ -298,7 +298,7 @@
           <p class="qs-status"><span class="tone-badge">验证最多</span> 专用的 Ubuntu 24.04 x86_64 主机，适合从其他设备访问的常驻工作区。</p>
           <p><b>需要</b> Python 3、Git、curl、带 Compose 插件的 Docker Engine 和 OpenSSH，至少 10 GiB 可用空间外加镜像空间。Tailscale 可选。</p>
           <ol class="qs-steps">
-            <li>以主机管理员身份安装。安装程序会询问代理、DNS 和时区，密钥输入不回显。
+            <li>以主机管理员身份安装。安装程序会询问出口模式（默认 direct）、DNS 和时区；选 shadowsocks 时再询问代理地址和密钥，密钥输入不回显。
               <div class="tone-code-block copy-block">
                 <pre id="qs-ubuntu-install">git clone https://github.com/Zephyr596/agent-harbor.git
 cd agent-harbor
@@ -339,8 +339,9 @@ sudo -v
         <h3>强制规则</h3>
         <table class="tone-table rules" aria-label="工作区网络与权限规则">
           <tbody>
-            <tr><td>应用流量</td><td><span class="ok">只允许</span>连到配置的代理（IPv4 / TCP）</td></tr>
-            <tr><td>DNS</td><td><span class="ok">走隧道</span>经代理解析，无本地回退</td></tr>
+            <tr><td>应用流量（代理）</td><td><span class="ok">只允许</span>连到配置的代理（IPv4 / TCP）</td></tr>
+            <tr><td>应用流量（直连）</td><td><span class="ok">只允许</span>公网 IPv4 TCP；拒绝局域网、宿主机、Tailscale 和私有地址</td></tr>
+            <tr><td>DNS</td><td><span class="ok">只允许</span>配置的解析器；代理模式下经隧道解析，无本地回退</td></tr>
             <tr><td>IPv6、直连 DNS</td><td><span class="ok">拒绝</span></td></tr>
             <tr><td>代理失败</td><td><span class="ok">阻断</span>，不会回退到主机网络</td></tr>
             <tr><td>桌面端口</td><td><span class="ok">只发布</span>在 <code>127.0.0.1</code></td></tr>
@@ -359,7 +360,7 @@ sudo -v
         </ul>
         <h3>已知限制</h3>
         <ul class="plain">
-          <li>出口只支持 Shadowsocks-2022 / IPv4 TCP；公网 UDP 和 IPv6 受限。</li>
+          <li>出口只有直连和 Shadowsocks-2022 两种，均只支持 IPv4 TCP；UDP（含 QUIC）和 IPv6 被阻断。</li>
           <li>Chrome 和 Electron 以 <code>--no-sandbox</code> 运行。一个工作区供一人使用，不是多租户隔离。</li>
           <li>主机睡眠或关机时任务不会继续。</li>
           <li>Claude Desktop 密钥环在主机完全重启后的持久化尚未解决。</li>
@@ -379,7 +380,7 @@ sudo -v
               <tr><th scope="row">运行在</th><td>别人的机器</td><td>你的电脑</td><td>你的电脑，与日常使用混在一起</td><td>你的电脑</td><td class="us">你的电脑，一个轻量虚拟机</td></tr>
               <tr><th scope="row">账号与数据</th><td>由服务商保存</td><td>分开，但常挂载主机目录</td><td>与你自己的混在一起</td><td>隔离</td><td class="us">隔离</td></tr>
               <tr><th scope="row">图形界面与登录</th><td>通过远程查看器</td><td>通常只有终端</td><td>主机浏览器</td><td>完整</td><td class="us">完整桌面，自带 Chrome</td></tr>
-              <tr><th scope="row">代理断开时</th><td>取决于服务商</td><td>通常回退直连</td><td>常常回退直连</td><td>取决于配置</td><td class="us">阻断</td></tr>
+              <tr><th scope="row">代理断开时</th><td>取决于服务商</td><td>通常回退直连</td><td>常常回退直连</td><td>取决于配置</td><td class="us">阻断（代理模式）</td></tr>
               <tr><th scope="row">成本</th><td>月费</td><td>低</td><td>低</td><td>较高</td><td class="us">低；<a href="https://github.com/Zephyr596/agent-harbor/blob/main/validation/RESOURCES.md">早期测量</a></td></tr>
             </tbody>
           </table>
@@ -412,7 +413,7 @@ sudo -v
       </details>
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">需要什么样的代理？</summary>
-        <div class="tone-accordion-panel"><p>目前需要你自己的 Shadowsocks-2022 服务器（IPv4 / TCP）：地址、端口和密钥。准备离线包可以用你平时的网络；工作区内的应用流量始终经过代理。WireGuard 等其他后端在路线图中，还不是现有功能。</p></div>
+        <div class="tone-accordion-panel"><p>选 Shadowsocks 出口时，需要你自己的 Shadowsocks-2022 服务器（IPv4 / TCP）：地址、端口和密钥，工作区内的应用流量始终经过代理，不回退直连。选直连出口则不需要代理。准备离线包可以用你平时的网络。WireGuard 等其他后端在路线图中，还不是现有功能。</p></div>
       </details>
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">Mac 和 Windows 需要什么？</summary>

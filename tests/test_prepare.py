@@ -16,9 +16,10 @@ class PreparationTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / 'deployment'
         shutil.copytree(SOURCE, self.root, ignore=shutil.ignore_patterns('.git', '__pycache__', 'webtop-data', '.env', '.harbor', 'sing-box.json'))
-        self.env = (self.root / '.env.example').read_text().replace(
-            'REPLACE_PROXY_IPV4', '192.0.2.10'
-        ).replace('REPLACE_WITH_16_BYTE_BASE64_KEY', 'AAAAAAAAAAAAAAAAAAAAAA==')
+        self.direct_env = (self.root / '.env.example').read_text()
+        self.env = self.direct_env.replace('EGRESS_MODE=direct', 'EGRESS_MODE=shadowsocks').replace(
+            'EGRESS_SERVER_IP=\n', 'EGRESS_SERVER_IP=192.0.2.10\n'
+        ).replace('SS_PASSWORD=\n', 'SS_PASSWORD=AAAAAAAAAAAAAAAAAAAAAA==\n')
         self.write_env()
 
     def write_env(self, replacements=None):
@@ -32,6 +33,34 @@ class PreparationTests(unittest.TestCase):
             [sys.executable, str(self.root / 'tools/prepare.py'), *args],
             capture_output=True, text=True,
         )
+
+    def test_direct_mode_renders_without_proxy(self):
+        self.env = self.direct_env
+        self.write_env()
+        result = self.prepare('--config-only')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        config = json.loads((self.root / 'config/sing-box.json').read_text())
+        self.assertEqual(config['outbounds'], [{'type': 'direct', 'tag': 'egress'}])
+        self.assertEqual(config['dns']['servers'], [{'type': 'tcp', 'tag': 'resolver', 'server': '1.1.1.1', 'server_port': 53}])
+        self.assertEqual(config['route']['final'], 'egress')
+        for replacements in ({'EGRESS_SERVER_IP=\n': 'EGRESS_SERVER_IP=192.0.2.10\n'},
+                             {'SS_PASSWORD=\n': 'SS_PASSWORD=AAAAAAAAAAAAAAAAAAAAAA==\n'},
+                             {'EGRESS_MODE=direct': 'EGRESS_MODE=wireguard'},
+                             {'DNS_UPSTREAM_IP=1.1.1.1': 'DNS_UPSTREAM_IP=resolver.invalid'}):
+            with self.subTest(replacements=replacements):
+                (self.root / 'config/sing-box.json').unlink(missing_ok=True)
+                self.write_env(replacements)
+                self.assertNotEqual(self.prepare('--config-only').returncode, 0)
+                self.assertFalse((self.root / 'config/sing-box.json').exists())
+
+    def test_env_without_mode_keeps_shadowsocks(self):
+        self.write_env({'EGRESS_MODE=shadowsocks\n': ''})
+        self.assertNotIn('EGRESS_MODE', (self.root / '.env').read_text())
+        result = self.prepare('--config-only')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        config = json.loads((self.root / 'config/sing-box.json').read_text())
+        self.assertEqual(config['outbounds'][0]['type'], 'shadowsocks')
+        self.assertEqual(config['dns']['servers'][0]['detour'], 'egress')
 
     def test_generic_and_optional_regional_configuration(self):
         result = self.prepare()

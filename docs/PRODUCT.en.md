@@ -1,6 +1,6 @@
 # Agent Harbor product definition
 
-> Translated from [PRODUCT.md](PRODUCT.md) (source SHA-256 `248761ae1de87261`). The Chinese version is authoritative; if they differ, follow it.
+> Translated from [PRODUCT.md](PRODUCT.md) (source SHA-256 `fd35fac4361da655`). The Chinese version is authoritative; if they differ, follow it.
 
 > This is Agent Harbor's **single product definition**, combining the original private plan with the consensus reached in later discussion. It answers who it is for, what it does and does not do, and what counts as done. Design constraints that must not be broken are in the [architecture rules](ARCHITECTURE.en.md), the order of work is in the [roadmap](ROADMAP.en.md), and per-platform acceptance is in the [acceptance guide](ACCEPTANCE.md) (Chinese). Where they conflict, the architecture rules win, and this document is revised.
 
@@ -41,7 +41,7 @@ A workspace has five parts:
 2. **Internal Chrome**: a separate, pinned Chrome inside the workspace for email verification and account sign-in. A complete delivery must include it.
 3. **Optional AI apps**: Claude Desktop (official Linux beta), Claude Code CLI, and persistent dev tools such as Python / Node.
 4. **Files and notifications**: "My files" upload and download in the browser; desktop notifications forwarded as browser notifications.
-5. **Independent egress**: the user's proxy (currently Shadowsocks-2022 / IPv4 TCP); three containers share a firewall network namespace; DNS goes through the tunnel.
+5. **Independent egress**: two modes. `direct` (the default for new installs) uses the host's connection, allows public IPv4 TCP only, and rejects the LAN, the host and other private addresses. `shadowsocks` leaves only through the user's own Shadowsocks-2022 / IPv4 TCP proxy, with DNS through the tunnel, and fails closed. Three containers share a firewall network namespace.
 
 The host side has only a **launcher**: it detects, prepares, starts, stops, diagnoses and opens the browser entry point. It is not a second desktop and not a proxy client.
 
@@ -109,7 +109,7 @@ The management window and redacted diagnostics ship with the source. The table s
 | Files and notifications | [Upload/download and online notifications on the source machine](../validation/files-notifications.json) | Offline push, automatic backup |
 | Remote access | Private Tailscale HTTPS or SSH; [Mac operation records](../CURRENT-ENVIRONMENT.md) | Windows input, clipboard and file round trips |
 | Apps | Internal Chrome can be [installed offline](INSTALL.md#离线镜像安装); Claude Desktop and Code CLI optional; [source-machine upgrade](CLAUDE-UPDATES.md), [offline app-layer rollback](BACKUP.md) tested with synthetic data | Email authorization on a new machine, Cowork, keyring unlock after a full cold boot, rollback of real user apps |
-| Network | Shadowsocks-2022 IPv4 TCP only; DNS through the tunnel; [egress failure drill](../validation/CLEAN-HOST.md#2026-12-15-内部出口故障演练) | Arbitrary protocols, every cold-boot race, service availability |
+| Network | Direct or Shadowsocks-2022, IPv4 TCP only; in proxy mode DNS goes through the tunnel; [egress failure drill](../validation/CLEAN-HOST.md#2026-12-15-内部出口故障演练) | Arbitrary protocols, every cold-boot race, service availability |
 | Isolation | Single-user desktop, restricted network, desktop sudo disabled | VM-level isolation, multi-tenancy, Chromium/Electron process sandbox (`--no-sandbox` is still a known gap) |
 
 Linked platform guides and validation records are in Chinese.

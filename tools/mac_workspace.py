@@ -75,7 +75,8 @@ class EgressError(Error):
 
 def setup_dialog(replacing=False, prepared=None, recovery=None):
     defaults = read_env(ROOT / '.env.example')
-    visible = {key: defaults[key] for key in ('EGRESS_SERVER_PORT', 'DNS_UPSTREAM_IP', 'DNS_UPSTREAM_PORT', 'SANDBOX_TZ')}
+    visible = {key: defaults[key] for key in ('EGRESS_MODE', 'EGRESS_SERVER_PORT', 'DNS_UPSTREAM_IP', 'DNS_UPSTREAM_PORT',
+                                              'SANDBOX_TZ')}
     if replacing:
         del visible['SANDBOX_TZ']
     command = ['/usr/bin/osascript', '-l', 'JavaScript', str(ROOT / 'mac/Setup.js'), json.dumps(visible)]
@@ -420,12 +421,15 @@ class Workspace:
             raise Error('Egress check did not finish. Check the guest version, deployment and service status.')
         if checks.get('network_probes_allowed') is False:
             raise EgressError('local', 'Local isolation check failed, so the public probe was skipped.')
-        if checks.get('direct_public_blocked') is not True or checks.get('direct_drop_observed') is not True:
+        direct = 'private_networks_rejected' in checks
+        if direct and checks['private_networks_rejected'] is not True:
+            raise EgressError('private', 'Could not confirm private networks are unreachable from the desktop. Check the firewall and workspace version.')
+        if not direct and (checks.get('direct_public_blocked') is not True or checks.get('direct_drop_observed') is not True):
             raise EgressError('direct', 'Could not confirm direct connections are blocked. Do not sign in. Check the firewall and workspace version.')
         if checks.get('proxy_returns_public_ipv4') is not True:
-            raise EgressError('proxy', 'The proxy did not return a valid public IPv4. Check proxy configuration, DNS and connectivity.')
+            raise EgressError('proxy', 'No valid public IPv4 came back through the proxy or direct egress. Check the egress settings, DNS and connectivity.')
         if checks.get('expected_public_egress', True) is not True:
-            raise EgressError('mismatch', 'Proxy egress does not match the expected IPv4. Do not sign in.')
+            raise EgressError('mismatch', 'Egress does not match the expected IPv4. Do not sign in.')
         if result.returncode or report.get('ok') is not True or checks.get('egress') is not True or not all(
                 value is True for value in checks.values()):
             raise Error('Egress check did not fully pass. Do not sign in.')

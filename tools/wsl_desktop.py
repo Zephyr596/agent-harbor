@@ -134,12 +134,10 @@ def chrome_trial(root, run, *, workspace=None, resume=False, installed=None):
     raise TimeoutError('Chrome window not detected')
 
 
-def check_egress(root, workspace, expected_ip):
+def check_egress(root, workspace, settings):
     checks = {}
     verify.runtime(root, checks, False, local_engine=True, workspace=workspace, egress_only=True)
-    required = ['proxy_returns_public_ipv4', 'direct_public_blocked', 'direct_drop_observed']
-    if expected_ip:
-        required.append('expected_public_egress')
+    required = verify.egress_required(settings)
     if not all(checks.values()) or not all(checks.get(key) is True for key in required):
         raise ValueError('Unverified egress')
 
@@ -212,9 +210,11 @@ def preview(root, architecture, run, docker, seconds, stream=None, *, chrome=Fal
     values = prepare.read_env(root / '.env.example')
     values.update(SANDBOX_UID=str(os.getuid()), SANDBOX_GID=str(os.getgid()))
     if settings is None:
-        values.update(EGRESS_SERVER_IP='127.0.0.1', DNS_UPSTREAM_IP='192.0.2.11', SS_PASSWORD='AAAAAAAAAAAAAAAAAAAAAA==')
+        values.update(EGRESS_MODE='shadowsocks', EGRESS_SERVER_IP='127.0.0.1', DNS_UPSTREAM_IP='192.0.2.11',
+                      SS_PASSWORD='AAAAAAAAAAAAAAAAAAAAAA==')
     else:
-        values.update(settings)
+        # Settings without EGRESS_MODE come from before direct mode and mean shadowsocks.
+        values.update({'EGRESS_MODE': 'shadowsocks'} | settings)
     with (root / '.env').open('x') as output:
         output.writelines(f'{key}={value}\n' for key, value in values.items())
     if workspace is None:
@@ -256,7 +256,7 @@ def preview(root, architecture, run, docker, seconds, stream=None, *, chrome=Fal
             def installed():
                 ready()
                 print('egress', flush=True)
-                check_egress(root, workspace, settings['EXPECTED_EGRESS_IP'])
+                check_egress(root, workspace, settings)
                 print('window', flush=True)
 
             state = chrome_trial(root, run, workspace=workspace, resume=resume,
